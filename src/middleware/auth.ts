@@ -44,15 +44,20 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
   await next();
 });
 
-/** admin and sysadmin: events, uploads and metrics. */
-export const requireAdmin = requireAuth;
-
 /** Restricts a route to the given roles (use after requireAuth). */
 export const requireRole = (...roles: Role[]) =>
   createMiddleware<AppEnv>(async (c, next) => {
     if (!roles.includes(c.get("user").role)) throw new HTTPException(403, { message: "forbidden" });
     await next();
   });
+
+/** admin and sysadmin: events, uploads and metrics. Only sysadmin manages users. */
+const allowStaff = requireRole("sysadmin", "admin");
+export const requireStaff = createMiddleware<AppEnv>(async (c, next) => {
+  await requireAuth(c, async () => {
+    await allowStaff(c, next);
+  });
+});
 
 /** Server-to-server calls from the Vercel backend (never from browsers). */
 export const requireInternal = createMiddleware<AppEnv>(async (c, next) => {

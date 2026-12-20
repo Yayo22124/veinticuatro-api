@@ -19,7 +19,7 @@ import {
 } from "../lib/events";
 import { badRequest, notFound, readJson } from "../lib/http";
 import { deletePrefix } from "../lib/r2";
-import { requireAdmin } from "../middleware/auth";
+import { requireStaff } from "../middleware/auth";
 
 function optionalString(value: unknown, field: string, max = 200): string | undefined {
   if (value === undefined) return undefined;
@@ -54,7 +54,7 @@ function parsePin(value: unknown): string | null | undefined {
 }
 
 export const eventRoutes = new Hono<AppEnv>()
-  .use("*", requireAdmin)
+  .use("*", requireStaff)
 
   .get("/", async (c) => {
     const { results } = await c.env.DB.prepare(

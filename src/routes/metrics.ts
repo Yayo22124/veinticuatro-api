@@ -5,7 +5,7 @@ import { type AssetRow, type EventRow, getEventById, getEventBySlug } from "../l
 import { notFound, readJson } from "../lib/http";
 import { listAll } from "../lib/r2";
 import { assetKindFor, baseName, classify, fileNameOf } from "../lib/storage";
-import { requireAdmin } from "../middleware/auth";
+import { requireStaff } from "../middleware/auth";
 
 const BOT_UA_RE =
   /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|slack|embedly|curl|wget|python|httpclient|axios|node-fetch|headless|lighthouse|pingdom|uptime|monitor/i;
@@ -46,7 +46,7 @@ export const metricRoutes = new Hono<AppEnv>()
    * With ?apply=1: imports files missing in D1 (e.g. legacy galleries) and
    * sets total_bytes to the real size. Never deletes anything.
    */
-  .post("/admin/events/:id/reconcile", requireAdmin, async (c) => {
+  .post("/admin/events/:id/reconcile", requireStaff, async (c) => {
     const event = (await getEventById(c.env.DB, c.req.param("id"))) ?? notFound();
     const apply = c.req.query("apply") === "1";
     return c.json(await reconcile(c.env.DB, c.env.BUCKET, event, apply));

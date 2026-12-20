@@ -15,7 +15,7 @@ import {
   isSafeKey,
   sanitizeFileName,
 } from "../lib/storage";
-import { requireAdmin } from "../middleware/auth";
+import { requireStaff } from "../middleware/auth";
 
 const MAX_FILES_PER_REQUEST = 50;
 const MAX_FILE_BYTES = 5 * 1024 ** 3; // single-PUT limit in R2
@@ -49,7 +49,7 @@ function parseFiles(value: unknown): UploadFileRequest[] {
 
 export const uploadRoutes = new Hono<AppEnv>()
   /** Presigned PUT URLs for originals (+ optional WebP preview) of one event. */
-  .post("/upload-url", requireAdmin, async (c) => {
+  .post("/upload-url", requireStaff, async (c) => {
     const body = await readJson(c);
     const event = (await getEventById(c.env.DB, String(body.eventId ?? ""))) ?? notFound("event_not_found");
     const files = parseFiles(body.files);
@@ -104,7 +104,7 @@ export const uploadRoutes = new Hono<AppEnv>()
   })
 
   /** Registers uploaded files in D1 using the real sizes stored in R2. */
-  .post("/assets/confirm", requireAdmin, async (c) => {
+  .post("/assets/confirm", requireStaff, async (c) => {
     const body = await readJson(c);
     const event = (await getEventById(c.env.DB, String(body.eventId ?? ""))) ?? notFound("event_not_found");
     if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > MAX_FILES_PER_REQUEST) {
@@ -196,7 +196,7 @@ export const uploadRoutes = new Hono<AppEnv>()
   })
 
   /** Deletes one asset (original + preview) from R2 and subtracts its bytes. */
-  .delete("/admin/assets/:id", requireAdmin, async (c) => {
+  .delete("/admin/assets/:id", requireStaff, async (c) => {
     const asset =
       (await c.env.DB.prepare("SELECT * FROM assets WHERE id = ?").bind(c.req.param("id")).first<AssetRow>()) ??
       notFound();
