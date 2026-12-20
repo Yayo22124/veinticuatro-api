@@ -8,6 +8,7 @@ import { eventRoutes, publicEventRoutes } from "./routes/events";
 import { internalRoutes } from "./routes/internal";
 import { metricRoutes } from "./routes/metrics";
 import { uploadRoutes } from "./routes/uploads";
+import { invitationAuthRoutes, userRoutes } from "./routes/users";
 
 const app = new Hono<AppEnv>();
 
@@ -25,6 +26,8 @@ app.get("/api/health", (c) => c.json({ ok: true }));
 
 // Auth
 app.route("/api/auth", authRoutes);
+app.route("/api/auth", invitationAuthRoutes); // /invite, /accept-invite
+app.route("/api/users", userRoutes); // sysadmin only
 app.route("/api/admin", legacyAdminAuthRoutes); // transitional POST /api/admin/login
 
 // Admin + sysadmin (Bearer JWT)
