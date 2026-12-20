@@ -1,26 +1,58 @@
+import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import { HTTPException } from "hono/http-exception";
-import { verify } from "hono/jwt";
-import type { AppEnv } from "../env";
+import { sign, verify } from "hono/jwt";
+import type { AppEnv, Role } from "../env";
 import { safeEqual } from "../lib/crypto";
+import { getUserById, toAuthUser, type UserRow } from "../lib/users";
 
 export const ADMIN_TOKEN_TTL_SECONDS = 60 * 60 * 8;
 export const ADMIN_AUDIENCE = "veinticuatro-admin";
 
-/** Requires `Authorization: Bearer <jwt>` issued by POST /api/admin/login. */
-export const requireAdmin = createMiddleware<AppEnv>(async (c, next) => {
+export async function issueToken(c: Context<AppEnv>, user: UserRow) {
+  const now = Math.floor(Date.now() / 1000);
+  const exp = now + ADMIN_TOKEN_TTL_SECONDS;
+  const token = await sign(
+    { sub: user.id, role: user.role, email: user.email, aud: ADMIN_AUDIENCE, iat: now, exp },
+    c.env.JWT_SECRET,
+    "HS256",
+  );
+  return { token, expiresAt: new Date(exp * 1000).toISOString() };
+}
+
+/**
+ * Requires `Authorization: Bearer <jwt>` and an active user in D1. The user
+ * is re-read on every request so disabling an account takes effect at once.
+ */
+export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
   const header = c.req.header("Authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (!token) throw new HTTPException(401, { message: "unauthorized" });
 
+  let userId: string;
   try {
     const payload = await verify(token, c.env.JWT_SECRET, { alg: "HS256", aud: ADMIN_AUDIENCE });
-    if (payload.sub !== "admin") throw new Error("bad subject");
+    if (typeof payload.sub !== "string") throw new Error("bad subject");
+    userId = payload.sub;
   } catch {
     throw new HTTPException(401, { message: "unauthorized" });
   }
+
+  const user = await getUserById(c.env.DB, userId);
+  if (!user || user.status !== "active") throw new HTTPException(401, { message: "unauthorized" });
+  c.set("user", toAuthUser(user));
   await next();
 });
+
+/** admin and sysadmin: events, uploads and metrics. */
+export const requireAdmin = requireAuth;
+
+/** Restricts a route to the given roles (use after requireAuth). */
+export const requireRole = (...roles: Role[]) =>
+  createMiddleware<AppEnv>(async (c, next) => {
+    if (!roles.includes(c.get("user").role)) throw new HTTPException(403, { message: "forbidden" });
+    await next();
+  });
 
 /** Server-to-server calls from the Vercel backend (never from browsers). */
 export const requireInternal = createMiddleware<AppEnv>(async (c, next) => {

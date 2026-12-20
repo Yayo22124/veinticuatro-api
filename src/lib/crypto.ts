@@ -60,6 +60,7 @@ export function downloadSignatureMessage(assetId: string, key: string, exp: numb
 
 const PBKDF2_ITERATIONS = 100_000; // Workers maximum
 
+/** PBKDF2-SHA256 hash for PINs and passwords: `pbkdf2$iterations$salt$hash`. */
 export async function hashPin(pin: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const hash = await pbkdf2(pin, salt, PBKDF2_ITERATIONS);
@@ -83,4 +84,12 @@ async function pbkdf2(pin: string, salt: Uint8Array, iterations: number): Promis
     256,
   );
   return new Uint8Array(bits);
+}
+
+export const hashPassword = hashPin;
+export const verifyPassword = verifyPin;
+
+/** URL-safe random token (used for invitations). */
+export function randomToken(bytes = 32): string {
+  return base64UrlEncode(crypto.getRandomValues(new Uint8Array(bytes)));
 }

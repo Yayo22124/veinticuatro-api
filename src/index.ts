@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "./env";
-import { adminAuthRoutes } from "./routes/admin-auth";
+import { authRoutes, legacyAdminAuthRoutes } from "./routes/auth";
 import { downloadRoutes } from "./routes/download";
 import { eventRoutes, publicEventRoutes } from "./routes/events";
 import { internalRoutes } from "./routes/internal";
@@ -23,8 +23,11 @@ app.use("/api/*", (c, next) => {
 
 app.get("/api/health", (c) => c.json({ ok: true }));
 
-// Admin (Bearer JWT)
-app.route("/api/admin", adminAuthRoutes);
+// Auth
+app.route("/api/auth", authRoutes);
+app.route("/api/admin", legacyAdminAuthRoutes); // transitional POST /api/admin/login
+
+// Admin + sysadmin (Bearer JWT)
 app.route("/api/admin/events", eventRoutes);
 app.route("/api", uploadRoutes); // /upload-url, /assets/confirm, /admin/assets/:id
 
