@@ -71,21 +71,90 @@ function appUrl(env: Bindings, path: string): string {
   return `${(env.APP_URL || "https://veinticuatro-landing.vercel.app").replace(/\/+$/, "")}${path}`;
 }
 
-/** Minimal, inline-styled layout that renders well in Gmail/Outlook/mobile. */
-function layout(title: string, bodyHtml: string, cta?: { href: string; label: string }): string {
-  const button = cta
-    ? `<p style="margin:32px 0"><a href="${escapeHtml(cta.href)}" style="display:inline-block;background:#121212;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:999px;font-weight:500">${escapeHtml(cta.label)}</a></p>
-       <p style="font-size:12px;color:#7a7a7a;word-break:break-all">Si el botón no funciona, copia este enlace: ${escapeHtml(cta.href)}</p>`
+// Brand palette (matches the landing and the logo's warm paper background).
+const INK = "#121212";
+const MUTED = "#6b6b6b";
+const PAPER = "#f2f1ee";
+const CARD = "#ffffff";
+const RULE = "#e7e5e0";
+const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const WHATSAPP_URL = "https://wa.me/527641151920";
+
+interface LayoutOptions {
+  /** Inbox preview text (hidden in the body). */
+  preheader: string;
+  /** Small uppercase label above the title. */
+  eyebrow: string;
+  title: string;
+  bodyHtml: string;
+  cta?: { href: string; label: string };
+  /** Small print under the button (why the person got this email). */
+  footnote?: string;
+}
+
+/**
+ * Branded, table-based layout with inline styles: renders in Gmail, Outlook
+ * (desktop and web), Apple Mail and mobile clients. The logo is an opaque PNG
+ * served by the landing so it stays legible in dark-mode clients.
+ */
+function layout(env: Bindings, o: LayoutOptions): string {
+  const logo = appUrl(env, "/brand/email-logo.png");
+  const site = appUrl(env, "/");
+  const button = o.cta
+    ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="margin:32px auto 8px">
+          <tr><td align="center" bgcolor="${INK}" style="border-radius:999px">
+            <a href="${escapeHtml(o.cta.href)}" target="_blank" style="display:inline-block;padding:14px 32px;font-family:${FONT};font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px">${escapeHtml(o.cta.label)}</a>
+          </td></tr>
+        </table>
+        <p style="margin:16px 0 0;font-family:${FONT};font-size:12px;line-height:1.5;color:${MUTED};text-align:center">Si el botón no funciona, copia este enlace en tu navegador:<br><a href="${escapeHtml(o.cta.href)}" style="color:${MUTED};word-break:break-all">${escapeHtml(o.cta.href)}</a></p>`
     : "";
-  return `<!doctype html><html lang="es"><body style="margin:0;background:#fafafa;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#121212">
-  <div style="max-width:560px;margin:0 auto;padding:40px 24px">
-    <p style="font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#525252;margin:0 0 24px">veinticuatro studio</p>
-    <h1 style="font-size:24px;font-weight:500;line-height:1.25;margin:0 0 16px">${escapeHtml(title)}</h1>
-    <div style="font-size:15px;line-height:1.65;color:#333">${bodyHtml}</div>
-    ${button}
-    <hr style="border:none;border-top:1px solid #e6e6e6;margin:32px 0 16px">
-    <p style="font-size:12px;color:#7a7a7a;margin:0">veinticuatro studio · Fotografía y video · Huauchinango y Necaxa, Puebla</p>
-  </div></body></html>`;
+  const footnote = o.footnote
+    ? `<p style="margin:24px 0 0;font-family:${FONT};font-size:12px;line-height:1.5;color:${MUTED};text-align:center">${o.footnote}</p>`
+    : "";
+
+  return `<!doctype html>
+<html lang="es" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
+  <title>${escapeHtml(o.title)}</title>
+</head>
+<body style="margin:0;padding:0;background:${PAPER};-webkit-text-size-adjust:100%">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${escapeHtml(o.preheader)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${PAPER}" style="background:${PAPER}">
+    <tr><td align="center" style="padding:32px 16px">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px">
+        <tr><td bgcolor="${CARD}" style="background:${CARD};border-radius:20px;border:1px solid ${RULE};padding:40px 32px">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+            <tr><td align="center" style="padding-bottom:28px;border-bottom:1px solid ${RULE}">
+              <a href="${escapeHtml(site)}" target="_blank"><img src="${escapeHtml(logo)}" width="120" height="112" alt="24 studio" style="display:block;border:0;outline:none;width:120px;height:112px;font-family:${FONT};font-size:20px;font-weight:600;color:${INK}"></a>
+            </td></tr>
+            <tr><td style="padding-top:28px">
+              <p style="margin:0 0 10px;font-family:${FONT};font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:${MUTED};text-align:center">${escapeHtml(o.eyebrow)}</p>
+              <h1 style="margin:0 0 20px;font-family:${FONT};font-size:26px;line-height:1.25;font-weight:500;color:${INK};text-align:center">${escapeHtml(o.title)}</h1>
+              <div style="font-family:${FONT};font-size:15px;line-height:1.7;color:#333333">${o.bodyHtml}</div>
+              ${button}
+              ${footnote}
+            </td></tr>
+          </table>
+        </td></tr>
+        <tr><td align="center" style="padding:24px 16px 0">
+          <p style="margin:0 0 6px;font-family:${FONT};font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:${INK}">24 studio</p>
+          <p style="margin:0;font-family:${FONT};font-size:12px;line-height:1.6;color:${MUTED}">Fotografía y video · Huauchinango y Necaxa, Puebla<br>
+            <a href="${WHATSAPP_URL}" target="_blank" style="color:${MUTED};text-decoration:underline">WhatsApp</a> &nbsp;·&nbsp; <a href="${escapeHtml(site)}" target="_blank" style="color:${MUTED};text-decoration:underline">Sitio web</a></p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+/** Bordered info box used to highlight dates and prices inside the body. */
+function infoBox(innerHtml: string): string {
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:20px 0"><tr><td bgcolor="${PAPER}" style="background:${PAPER};border-radius:12px;padding:16px 20px;font-family:${FONT};font-size:14px;line-height:1.7;color:${INK}">${innerHtml}</td></tr></table>`;
 }
 
 export function invitationEmail(env: Bindings, params: { to: string; token: string; invitedBy?: string | null; expiresAt: string }): EmailMessage {
@@ -93,15 +162,18 @@ export function invitationEmail(env: Bindings, params: { to: string; token: stri
   const who = params.invitedBy ? ` ${escapeHtml(params.invitedBy)} te` : " Te";
   return {
     to: [{ email: params.to }],
-    subject: "Invitación al dashboard de veinticuatro studio",
+    subject: "Invitación al dashboard de 24 studio",
     tags: ["invitation"],
-    html: layout(
-      "Te invitaron al dashboard",
-      `<p>${who} invitó a colaborar en el dashboard de veinticuatro studio para gestionar eventos, subir material y revisar métricas.</p>
-       <p>Crea tu contraseña desde el siguiente enlace. Vence el <strong>${escapeHtml(formatDateEs(params.expiresAt))}</strong>.</p>`,
-      { href: link, label: "Aceptar invitación" },
-    ),
-    text: `Te invitaron al dashboard de veinticuatro studio.\n\nCrea tu contraseña aquí (vence el ${formatDateEs(params.expiresAt)}):\n${link}\n`,
+    html: layout(env, {
+      preheader: "Crea tu contraseña para entrar al dashboard de 24 studio.",
+      eyebrow: "Invitación",
+      title: "Te invitaron al dashboard",
+      bodyHtml: `<p style="margin:0 0 12px">${who} invitó a colaborar en el dashboard de 24 studio para gestionar eventos, subir material y revisar métricas.</p>
+       ${infoBox(`La invitación vence el <strong>${escapeHtml(formatDateEs(params.expiresAt))}</strong> y solo puede usarse una vez.`)}`,
+      cta: { href: link, label: "Aceptar invitación" },
+      footnote: "Si no esperabas esta invitación, puedes ignorar este correo.",
+    }),
+    text: `Te invitaron al dashboard de 24 studio.\n\nCrea tu contraseña aquí (vence el ${formatDateEs(params.expiresAt)}):\n${link}\n`,
   };
 }
 
@@ -112,21 +184,22 @@ export function galleryExpiringEmail(
   const link = appUrl(env, `/gallery/${encodeURIComponent(params.slug)}`);
   const greeting = params.clientName ? `Hola, ${escapeHtml(params.clientName)}:` : "Hola:";
   const when = params.daysLeft === 1 ? "mañana" : `en ${params.daysLeft} días`;
-  const whatsapp = "https://wa.me/527641151920";
   return {
     to: [{ email: params.to, ...(params.clientName ? { name: params.clientName } : {}) }],
     subject: params.daysLeft === 1 ? `Tu galería "${params.eventTitle}" vence mañana` : `Tu galería "${params.eventTitle}" vence en 7 días`,
     tags: ["gallery-expiring", `stage-${params.daysLeft}d`],
-    html: layout(
-      `Tu galería vence ${when}`,
-      `<p>${greeting}</p>
-       <p>La galería privada de <strong>${escapeHtml(params.eventTitle)}</strong> estará disponible hasta el <strong>${escapeHtml(formatDateEs(params.expiresAt))}</strong>. Después de esa fecha se eliminará el material de la nube.</p>
-       <p>Te recomendamos descargar tus fotos y videos antes de esa fecha. Si necesitas más tiempo, puedes extender el almacenamiento:</p>
-       <ul style="padding-left:20px"><li><strong>6 meses adicionales:</strong> $150 MXN</li><li><strong>1 año adicional:</strong> $250 MXN</li></ul>
-       <p>Para extenderlo escríbenos por <a href="${whatsapp}" style="color:#121212">WhatsApp</a>.</p>`,
-      { href: link, label: "Ir a mi galería" },
-    ),
-    text: `${params.clientName ? `Hola, ${params.clientName}:` : "Hola:"}\n\nTu galería "${params.eventTitle}" vence ${when} (${formatDateEs(params.expiresAt)}). Descarga tu material antes de esa fecha.\n\nExtensiones: 6 meses adicionales $150 MXN, 1 año adicional $250 MXN. Escríbenos por WhatsApp: ${whatsapp}\n\nTu galería: ${link}\n`,
+    html: layout(env, {
+      preheader: `Tu galería de ${params.eventTitle} estará disponible hasta el ${formatDateEs(params.expiresAt)}.`,
+      eyebrow: "Tu galería",
+      title: `Tu galería vence ${when}`,
+      bodyHtml: `<p style="margin:0 0 12px">${greeting}</p>
+       <p style="margin:0 0 12px">La galería privada de <strong>${escapeHtml(params.eventTitle)}</strong> estará disponible hasta el <strong>${escapeHtml(formatDateEs(params.expiresAt))}</strong>. Después de esa fecha se eliminará el material de la nube.</p>
+       <p style="margin:0">Te recomendamos descargar tus fotos y videos antes de esa fecha. Si necesitas más tiempo, puedes extender el almacenamiento:</p>
+       ${infoBox(`<strong>6 meses adicionales</strong> · $150 MXN<br><strong>1 año adicional</strong> · $250 MXN<br><span style="color:${MUTED}">Para extenderlo escríbenos por <a href="${WHATSAPP_URL}" style="color:${INK}">WhatsApp</a>.</span>`)}`,
+      cta: { href: link, label: "Ir a mi galería" },
+      footnote: "Recibes este aviso porque tienes una galería privada con 24 studio.",
+    }),
+    text: `${params.clientName ? `Hola, ${params.clientName}:` : "Hola:"}\n\nTu galería "${params.eventTitle}" vence ${when} (${formatDateEs(params.expiresAt)}). Descarga tu material antes de esa fecha.\n\nExtensiones: 6 meses adicionales $150 MXN, 1 año adicional $250 MXN. Escríbenos por WhatsApp: ${WHATSAPP_URL}\n\nTu galería: ${link}\n`,
   };
 }
 
@@ -137,22 +210,24 @@ export function sysadminExpiredEmail(
   const rows = params.events
     .map(
       (e) =>
-        `<li style="margin-bottom:8px"><strong>${escapeHtml(e.title)}</strong> (/${escapeHtml(e.slug)}${e.layout === "legacy" ? ", legacy" : ""})<br><span style="color:#7a7a7a">Venció el ${escapeHtml(formatDateEs(e.expiresAt))} · ${(e.totalBytes / 1024 ** 3).toFixed(2)} GB en R2</span></li>`,
+        `<li style="margin:0 0 8px"><strong>${escapeHtml(e.title)}</strong> (/${escapeHtml(e.slug)}${e.layout === "legacy" ? ", legacy" : ""})<br><span style="color:${MUTED}">Venció el ${escapeHtml(formatDateEs(e.expiresAt))} · ${(e.totalBytes / 1024 ** 3).toFixed(2)} GB en R2</span></li>`,
     )
     .join("");
   const link = appUrl(env, "/dashboard");
   const plural = params.events.length === 1 ? "1 evento venció" : `${params.events.length} eventos vencieron`;
   return {
     to: [{ email: params.to }],
-    subject: `[veinticuatro] ${plural} y requiere${params.events.length === 1 ? "" : "n"} borrado manual`,
+    subject: `[24 studio] ${plural} y requiere${params.events.length === 1 ? "" : "n"} borrado manual`,
     tags: ["sysadmin-expired"],
-    html: layout(
-      `${plural}`,
-      `<p>Estos eventos ya pasaron su fecha de vencimiento y quedaron marcados como <strong>Vencido - borrar</strong>. No se borró nada automáticamente.</p>
-       <ul style="padding-left:20px">${rows}</ul>
-       <p>Revisa si el cliente pidió extensión; si no, elimínalos manualmente desde el dashboard.</p>`,
-      { href: link, label: "Abrir dashboard" },
-    ),
+    html: layout(env, {
+      preheader: "Eventos vencidos esperando borrado manual en el dashboard.",
+      eyebrow: "Aviso interno",
+      title: plural,
+      bodyHtml: `<p style="margin:0 0 12px">Estos eventos ya pasaron su fecha de vencimiento y quedaron marcados como <strong>Vencido - borrar</strong>. No se borró nada automáticamente.</p>
+       ${infoBox(`<ul style="margin:0;padding-left:18px">${rows}</ul>`)}
+       <p style="margin:0">Revisa si el cliente pidió extensión; si no, elimínalos manualmente desde el dashboard.</p>`,
+      cta: { href: link, label: "Abrir dashboard" },
+    }),
     text: `${plural} y requieren borrado manual:\n\n${params.events
       .map((e) => `- ${e.title} (/${e.slug}) · venció el ${formatDateEs(e.expiresAt)} · ${(e.totalBytes / 1024 ** 3).toFixed(2)} GB`)
       .join("\n")}\n\nDashboard: ${link}\n`,
