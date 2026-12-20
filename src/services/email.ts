@@ -19,7 +19,7 @@ export type EmailResult = { ok: true; mode: "brevo" | "console"; messageId?: str
 
 export async function sendEmail(env: Bindings, message: EmailMessage): Promise<EmailResult> {
   const payload = {
-    sender: { email: env.EMAIL_FROM, name: env.EMAIL_FROM_NAME || "veinticuatro studio" },
+    sender: { email: env.EMAIL_FROM, name: env.EMAIL_FROM_NAME || "Veinticuatro Studio" },
     to: message.to,
     subject: message.subject,
     htmlContent: message.html,

@@ -16,7 +16,7 @@
     "R2_BUCKET_NAME": "veinticuatro-storage",
     "DEFAULT_QUOTA_BYTES": "26843545600",
     "APP_URL": "https://veinticuatro-landing.vercel.app",
-    "EMAIL_FROM_NAME": "veinticuatro studio"
+    "EMAIL_FROM_NAME": "Veinticuatro Studio"
   },
 
   "d1_databases": [
