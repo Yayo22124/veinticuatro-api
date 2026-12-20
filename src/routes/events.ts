@@ -18,6 +18,7 @@ import {
   SLUG_RE,
 } from "../lib/events";
 import { badRequest, notFound, readJson } from "../lib/http";
+import { EMAIL_RE } from "../lib/users";
 import { deletePrefix } from "../lib/r2";
 import { requireStaff } from "../middleware/auth";
 
@@ -44,6 +45,19 @@ function parseEventDate(value: unknown): string | null | undefined {
   if (value === null || value === "") return null;
   if (typeof value !== "string" || !DATE_RE.test(value) || Number.isNaN(Date.parse(value))) badRequest("invalid_event_date");
   return value;
+}
+
+function parseClientEmail(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || value === "") return null;
+  if (typeof value !== "string" || value.length > 254 || !EMAIL_RE.test(value.trim())) badRequest("invalid_client_email");
+  return value.trim().toLowerCase();
+}
+
+function parseClientName(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || (typeof value === "string" && value.trim() === "")) return null;
+  return optionalString(value, "client_name", 120);
 }
 
 function parsePin(value: unknown): string | null | undefined {
@@ -75,6 +89,8 @@ export const eventRoutes = new Hono<AppEnv>()
     const pin = parsePin(body.pin) ?? null;
     const status = parseStatus(body.status) ?? (legacy ? "active" : "draft");
     const extensionMonths = parseExtension(body.extensionMonths) ?? 0;
+    const clientName = parseClientName(body.clientName) ?? null;
+    const clientEmail = parseClientEmail(body.clientEmail) ?? null;
 
     const existing = await c.env.DB.prepare("SELECT id FROM events WHERE slug = ?").bind(slug).first();
     if (existing) throw new HTTPException(409, { message: "slug_taken" });
@@ -86,8 +102,8 @@ export const eventRoutes = new Hono<AppEnv>()
 
     await c.env.DB.prepare(
       `INSERT INTO events (id, slug, title, event_date, status, pin_hash, storage_prefix, layout,
-         expires_at, extension_months, quota_bytes, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         expires_at, extension_months, quota_bytes, created_at, updated_at, client_name, client_email)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
       .bind(
         id,
@@ -103,6 +119,8 @@ export const eventRoutes = new Hono<AppEnv>()
         Number(c.env.DEFAULT_QUOTA_BYTES) || 26843545600,
         createdAt,
         createdAt,
+        clientName,
+        clientEmail,
       )
       .run();
 
@@ -129,6 +147,8 @@ export const eventRoutes = new Hono<AppEnv>()
     const status = parseStatus(body.status);
     const extensionMonths = parseExtension(body.extensionMonths);
     const pin = parsePin(body.pin);
+    const clientName = parseClientName(body.clientName);
+    const clientEmail = parseClientEmail(body.clientEmail);
 
     const sets: string[] = [];
     const values: unknown[] = [];
@@ -141,9 +161,18 @@ export const eventRoutes = new Hono<AppEnv>()
     if (eventDate !== undefined) set("event_date", eventDate);
     if (status !== undefined) set("status", status);
     if (pin !== undefined) set("pin_hash", pin ? await hashPin(pin) : null);
+    if (clientName !== undefined) set("client_name", clientName);
+    if (clientEmail !== undefined) set("client_email", clientEmail);
     if (extensionMonths !== undefined) {
+      const expiresAt = computeExpiresAt(event.created_at, extensionMonths);
       set("extension_months", extensionMonths);
-      set("expires_at", computeExpiresAt(event.created_at, extensionMonths));
+      set("expires_at", expiresAt);
+      // An extension restarts the notification cycle (and revives an expired event).
+      if (expiresAt !== event.expires_at) {
+        set("last_notified_stage", null);
+        set("delete_alert_sent_at", null);
+        if (event.status === "expired" && status === undefined && Date.parse(expiresAt) > Date.now()) set("status", "active");
+      }
     }
     if (sets.length === 0) badRequest("nothing_to_update");
     set("updated_at", new Date().toISOString());

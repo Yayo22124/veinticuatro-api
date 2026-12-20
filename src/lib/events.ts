@@ -26,6 +26,10 @@ export interface EventRow {
   download_count: number;
   created_at: string;
   updated_at: string;
+  client_name: string | null;
+  client_email: string | null;
+  last_notified_stage: "7d" | "1d" | "expired" | null;
+  delete_alert_sent_at: string | null;
 }
 
 export interface AssetRow {
@@ -60,6 +64,26 @@ export function isExpired(event: Pick<EventRow, "expires_at">, now = Date.now())
   return Date.parse(event.expires_at) <= now;
 }
 
+export const EXPIRING_SOON_DAYS = 7;
+const DAY_MS = 86_400_000;
+
+export function daysLeft(event: Pick<EventRow, "expires_at">, now = Date.now()): number {
+  return Math.ceil((Date.parse(event.expires_at) - now) / DAY_MS);
+}
+
+/**
+ * Dashboard lifecycle. `expired_pending_delete` is derived (status 'expired'
+ * or past expires_at) instead of stored, so the `events` CHECK constraint did
+ * not need a table rebuild.
+ */
+export type Lifecycle = "draft" | "archived" | "active" | "expiring" | "expired_pending_delete";
+
+export function lifecycle(event: EventRow, now = Date.now()): Lifecycle {
+  if (event.status === "draft" || event.status === "archived") return event.status;
+  if (event.status === "expired" || isExpired(event, now)) return "expired_pending_delete";
+  return daysLeft(event, now) <= EXPIRING_SOON_DAYS ? "expiring" : "active";
+}
+
 /** Status the gallery actually behaves with (expiry wins over 'active'). */
 export function effectiveStatus(event: EventRow): EventStatus {
   return event.status === "active" && isExpired(event) ? "expired" : event.status;
@@ -73,6 +97,12 @@ export function serializeEvent(event: EventRow, extra: Record<string, unknown> =
     eventDate: event.event_date,
     status: event.status,
     effectiveStatus: effectiveStatus(event),
+    lifecycle: lifecycle(event),
+    daysLeft: daysLeft(event),
+    clientName: event.client_name,
+    clientEmail: event.client_email,
+    lastNotifiedStage: event.last_notified_stage,
+    deleteAlertSentAt: event.delete_alert_sent_at,
     hasPin: Boolean(event.pin_hash),
     storagePrefix: event.storage_prefix,
     layout: event.layout,
