@@ -157,9 +157,8 @@ function infoBox(innerHtml: string): string {
   return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:20px 0"><tr><td bgcolor="${PAPER}" style="background:${PAPER};border-radius:12px;padding:16px 20px;font-family:${FONT};font-size:14px;line-height:1.7;color:${INK}">${innerHtml}</td></tr></table>`;
 }
 
-export function invitationEmail(env: Bindings, params: { to: string; token: string; invitedBy?: string | null; expiresAt: string }): EmailMessage {
+export function invitationEmail(env: Bindings, params: { to: string; token: string; expiresAt: string }): EmailMessage {
   const link = appUrl(env, `/dashboard/invite?token=${encodeURIComponent(params.token)}`);
-  const who = params.invitedBy ? ` ${escapeHtml(params.invitedBy)} te` : " Te";
   return {
     to: [{ email: params.to }],
     subject: "Invitación al dashboard de 24 studio",
@@ -168,12 +167,12 @@ export function invitationEmail(env: Bindings, params: { to: string; token: stri
       preheader: "Crea tu contraseña para entrar al dashboard de 24 studio.",
       eyebrow: "Invitación",
       title: "Te invitaron al dashboard",
-      bodyHtml: `<p style="margin:0 0 12px">${who} invitó a colaborar en el dashboard de 24 studio para gestionar eventos, subir material y revisar métricas.</p>
+      bodyHtml: `<p style="margin:0 0 12px">Un administrador te invitó a colaborar en el dashboard de 24 studio para gestionar eventos, subir material y revisar métricas.</p>
        ${infoBox(`La invitación vence el <strong>${escapeHtml(formatDateEs(params.expiresAt))}</strong> y solo puede usarse una vez.`)}`,
       cta: { href: link, label: "Aceptar invitación" },
       footnote: "Si no esperabas esta invitación, puedes ignorar este correo.",
     }),
-    text: `Te invitaron al dashboard de 24 studio.\n\nCrea tu contraseña aquí (vence el ${formatDateEs(params.expiresAt)}):\n${link}\n`,
+    text: `Un administrador te invitó al dashboard de 24 studio.\n\nCrea tu contraseña aquí (vence el ${formatDateEs(params.expiresAt)}):\n${link}\n`,
   };
 }
 

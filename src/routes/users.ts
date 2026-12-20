@@ -94,10 +94,9 @@ export const userRoutes = new Hono<AppEnv>()
       ).bind(invitation.id, email, invitation.role, invitation.token_hash, invitation.invited_by, expiresAt, invitation.created_at),
     ]);
 
-    const inviter = c.get("user");
     const sent = await sendEmail(
       c.env,
-      invitationEmail(c.env, { to: email, token, invitedBy: inviter.name ?? inviter.email, expiresAt }),
+      invitationEmail(c.env, { to: email, token, expiresAt }),
     );
 
     return c.json(
