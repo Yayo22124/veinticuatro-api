@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "veinticuatro-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  // Non-secret configuration. Secrets are loaded with `wrangler secret put`
+  // (see README) and must never be committed.
+  "vars": {
+    "ALLOWED_ORIGINS": "https://veinticuatro-landing.vercel.app,http://localhost:3000",
+    "R2_BUCKET_NAME": "veinticuatro-storage",
+    "DEFAULT_QUOTA_BYTES": "26843545600"
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "veinticuatro-d1-storage",
+      "database_id": "15eb007a-5aa8-4929-9bf0-47cd7110f9d1",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "veinticuatro-storage"
+    }
+  ]
+}

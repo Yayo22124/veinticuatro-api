@@ -1,0 +1,9 @@
+# Copy to .dev.vars for `wrangler dev` (git-ignored). Production values go in
+# `wrangler secret put <NAME>`; never commit real values.
+R2_ACCESS_KEY_ID="your-r2-access-key-id"
+R2_SECRET_ACCESS_KEY="your-r2-secret-access-key"
+R2_ENDPOINT="https://<account-id>.r2.cloudflarestorage.com"
+ADMIN_PASSWORD="choose-a-long-admin-password"
+JWT_SECRET="openssl rand -base64 32"
+INTERNAL_API_SECRET="openssl rand -base64 32  (same value in Vercel)"
+VIEW_HASH_SALT="openssl rand -base64 32"
