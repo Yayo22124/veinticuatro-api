@@ -12,13 +12,16 @@ import {
   type EventStatus,
   EXTENSION_MONTHS,
   getEventById,
+  orientationOf,
   PIN_RE,
   serializeAsset,
   serializeEvent,
   SLUG_RE,
 } from "../lib/events";
+import { deleteEventAssets, MAX_ASSETS_PER_DELETE } from "../lib/asset-deletion";
 import { deleteEventWithConfirmation } from "../lib/event-deletion";
 import { badRequest, notFound, readJson } from "../lib/http";
+import { presignPreview } from "../lib/r2";
 import { EMAIL_RE } from "../lib/users";
 import { requireStaff } from "../middleware/auth";
 
@@ -65,6 +68,27 @@ function parsePin(value: unknown): string | null | undefined {
   if (value === null || value === "") return null;
   if (typeof value !== "string" || !PIN_RE.test(value)) badRequest("invalid_pin");
   return value;
+}
+
+/** Validates a cover choice: a photo of this event with the right orientation. */
+async function parseCover(
+  db: D1Database,
+  event: EventRow,
+  value: unknown,
+  orientation: "landscape" | "portrait",
+): Promise<string | null | undefined> {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (typeof value !== "string") badRequest("invalid_cover");
+  const asset = await db
+    .prepare("SELECT * FROM assets WHERE id = ? AND event_id = ?")
+    .bind(value, event.id)
+    .first<AssetRow>();
+  if (!asset || asset.kind !== "photo") badRequest("invalid_cover");
+  // Legacy imports have no stored dimensions; the dashboard checks those.
+  const actual = orientationOf(asset);
+  if (actual && actual !== orientation) badRequest(`cover_must_be_${orientation}`);
+  return asset.id;
 }
 
 export const eventRoutes = new Hono<AppEnv>()
@@ -135,7 +159,14 @@ export const eventRoutes = new Hono<AppEnv>()
     )
       .bind(event.id)
       .all<AssetRow>();
-    return c.json({ event: serializeEvent(event), assets: results.map(serializeAsset) });
+    // Inline thumbnails for the dashboard grid (presigning is local HMAC, no network).
+    const assets = await Promise.all(
+      results.map(async (asset) => {
+        const key = asset.kind === "photo" ? (asset.preview_key ?? asset.original_key) : null;
+        return { ...serializeAsset(asset), previewUrl: key ? await presignPreview(c.env, key) : null };
+      }),
+    );
+    return c.json({ event: serializeEvent(event), assets });
   })
 
   .patch("/:id", async (c) => {
@@ -149,6 +180,21 @@ export const eventRoutes = new Hono<AppEnv>()
     const pin = parsePin(body.pin);
     const clientName = parseClientName(body.clientName);
     const clientEmail = parseClientEmail(body.clientEmail);
+    const coverLandscape = await parseCover(c.env.DB, event, body.coverLandscapeAssetId, "landscape");
+    const coverPortrait = await parseCover(c.env.DB, event, body.coverPortraitAssetId, "portrait");
+    const finalLandscape = coverLandscape === undefined ? event.cover_landscape_asset_id : coverLandscape;
+    const finalPortrait = coverPortrait === undefined ? event.cover_portrait_asset_id : coverPortrait;
+    if (finalLandscape && finalLandscape === finalPortrait) badRequest("covers_must_differ");
+
+    let slug: string | undefined;
+    if (body.slug !== undefined && body.slug !== event.slug) {
+      // Legacy galleries read the R2 folder named after their slug: renaming would break them.
+      if (event.layout === "legacy") badRequest("legacy_slug_locked");
+      slug = optionalString(body.slug, "slug", 120) ?? badRequest("invalid_slug");
+      if (!SLUG_RE.test(slug) || slug === "events") badRequest("invalid_slug");
+      const taken = await c.env.DB.prepare("SELECT id FROM events WHERE slug = ? AND id <> ?").bind(slug, event.id).first();
+      if (taken) throw new HTTPException(409, { message: "slug_taken" });
+    }
 
     const sets: string[] = [];
     const values: unknown[] = [];
@@ -158,6 +204,9 @@ export const eventRoutes = new Hono<AppEnv>()
     };
 
     if (title !== undefined) set("title", title);
+    if (slug !== undefined) set("slug", slug);
+    if (coverLandscape !== undefined) set("cover_landscape_asset_id", coverLandscape);
+    if (coverPortrait !== undefined) set("cover_portrait_asset_id", coverPortrait);
     if (eventDate !== undefined) set("event_date", eventDate);
     if (status !== undefined) set("status", status);
     if (pin !== undefined) set("pin_hash", pin ? await hashPin(pin) : null);
@@ -181,6 +230,23 @@ export const eventRoutes = new Hono<AppEnv>()
       .bind(...values, event.id)
       .run();
     return c.json({ event: serializeEvent((await getEventById(c.env.DB, event.id))!) });
+  })
+
+  /** POST /api/admin/events/:id/assets/delete { assetIds: string[] } — bulk delete. */
+  .post("/:id/assets/delete", async (c) => {
+    const event = (await getEventById(c.env.DB, c.req.param("id"))) ?? notFound();
+    const body = await readJson(c);
+    const ids = Array.isArray(body.assetIds) ? [...new Set(body.assetIds.filter((v): v is string => typeof v === "string"))] : [];
+    if (ids.length === 0 || ids.length > MAX_ASSETS_PER_DELETE) badRequest("invalid_asset_ids");
+
+    const { results } = await c.env.DB.prepare(
+      `SELECT * FROM assets WHERE event_id = ? AND id IN (SELECT value FROM json_each(?))`,
+    )
+      .bind(event.id, JSON.stringify(ids))
+      .all<AssetRow>();
+    if (results.length !== ids.length) badRequest("asset_not_in_event");
+
+    return c.json({ ok: true, ...(await deleteEventAssets(c, event, results)) });
   })
 
   .delete("/:id", (c) => deleteEventWithConfirmation(c, c.req.param("id")));

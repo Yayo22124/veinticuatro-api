@@ -30,6 +30,8 @@ export interface EventRow {
   client_email: string | null;
   last_notified_stage: "7d" | "1d" | "expired" | null;
   delete_alert_sent_at: string | null;
+  cover_landscape_asset_id: string | null;
+  cover_portrait_asset_id: string | null;
 }
 
 export interface AssetRow {
@@ -103,6 +105,8 @@ export function serializeEvent(event: EventRow, extra: Record<string, unknown> =
     clientEmail: event.client_email,
     lastNotifiedStage: event.last_notified_stage,
     deleteAlertSentAt: event.delete_alert_sent_at,
+    coverLandscapeAssetId: event.cover_landscape_asset_id,
+    coverPortraitAssetId: event.cover_portrait_asset_id,
     hasPin: Boolean(event.pin_hash),
     storagePrefix: event.storage_prefix,
     layout: event.layout,
@@ -116,6 +120,12 @@ export function serializeEvent(event: EventRow, extra: Record<string, unknown> =
     updatedAt: event.updated_at,
     ...extra,
   };
+}
+
+/** "landscape" | "portrait" | null when dimensions are unknown or square. */
+export function orientationOf(asset: Pick<AssetRow, "width" | "height">): "landscape" | "portrait" | null {
+  if (!asset.width || !asset.height || asset.width === asset.height) return null;
+  return asset.width > asset.height ? "landscape" : "portrait";
 }
 
 export function serializeAsset(asset: AssetRow) {
