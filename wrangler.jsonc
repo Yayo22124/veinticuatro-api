@@ -6,6 +6,9 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
 
+  // Daily expiry check at 15:00 UTC = 09:00 America/Mexico_City.
+  "triggers": { "crons": ["0 15 * * *"] },
+
   // Non-secret configuration. Secrets are loaded with `wrangler secret put`
   // (see README) and must never be committed.
   "vars": {

@@ -1,7 +1,9 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
-import type { AppEnv } from "./env";
+import { runExpiryCheck } from "./cron/expiry";
+import type { AppEnv, Bindings } from "./env";
+import { requireRole, requireStaff } from "./middleware/auth";
 import { authRoutes, legacyAdminAuthRoutes } from "./routes/auth";
 import { downloadRoutes } from "./routes/download";
 import { eventDeletionRoutes, eventRoutes, publicEventRoutes } from "./routes/events";
@@ -40,6 +42,11 @@ app.route("/api/events", eventDeletionRoutes); // DELETE /:id (staff, confirmed)
 app.route("/api", metricRoutes); // /track/view, /admin/events/:id/reconcile (admin)
 app.route("/api", downloadRoutes); // /download/:assetId (signed link)
 
+// Manual run of the daily expiry check (sysadmin), handy for testing
+app.post("/api/admin/cron/expiry-check", requireStaff, requireRole("sysadmin"), async (c) =>
+  c.json(await runExpiryCheck(c.env)),
+);
+
 // Server-to-server (Vercel)
 app.route("/api/internal", internalRoutes);
 
@@ -53,4 +60,10 @@ app.onError((err, c) => {
   return c.json({ error: "internal_error" }, 500);
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  /** Daily Cron Trigger (see `triggers.crons` in wrangler.jsonc). */
+  scheduled(_controller: ScheduledController, env: Bindings, ctx: ExecutionContext) {
+    ctx.waitUntil(runExpiryCheck(env));
+  },
+} satisfies ExportedHandler<Bindings>;
