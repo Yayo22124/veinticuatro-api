@@ -11,3 +11,5 @@ VIEW_HASH_SALT="openssl rand -base64 32"
 BREVO_API_KEY=""
 EMAIL_FROM="verified-sender@example.com"
 SYSADMIN_EMAIL="sysadmin@example.com"
+# Links inside emails point here. Locally use the local landing; production uses wrangler.jsonc vars.
+APP_URL="http://localhost:3000"
