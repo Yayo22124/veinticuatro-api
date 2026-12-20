@@ -107,11 +107,12 @@ Para registrar una galería existente: crear el evento con `legacy: true` y lueg
 | DELETE | `/api/events/:id` | staff: borrado manual con confirmación |
 | POST | `/api/admin/cron/expiry-check` | sysadmin: ejecuta el cron a mano |
 | GET/POST | `/api/admin/events` | admin |
-| GET/PATCH/DELETE | `/api/admin/events/:id` | admin |
+| GET/PATCH/DELETE | `/api/admin/events/:id` | admin; GET incluye `previewUrl` firmada por foto; PATCH acepta `slug` (solo v2) y `coverLandscapeAssetId` / `coverPortraitAssetId` |
 | POST | `/api/admin/events/:id/reconcile[?apply=1]` | admin |
 | POST | `/api/upload-url` | admin: presigned PUT (original + WebP) |
 | POST | `/api/assets/confirm` | admin: registra en D1 con tamaños reales de R2 |
-| DELETE | `/api/admin/assets/:id` | admin: borra de R2 y resta bytes |
+| DELETE | `/api/admin/assets/:id` | staff: borra de R2 y resta bytes (legacy: solo sysadmin) |
+| POST | `/api/admin/events/:id/assets/delete` | staff: borrado múltiple `{ assetIds }` (legacy: solo sysadmin) |
 | GET | `/api/events/:slug` | público: metadatos (sin archivos) |
 | POST | `/api/track/view` | público: visita única por día, sin bots |
 | GET | `/api/download/:assetId?key&exp&sig` | enlace firmado por Vercel → 302 a R2 |
