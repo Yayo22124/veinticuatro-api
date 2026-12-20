@@ -42,6 +42,11 @@ export function presignPut(env: Bindings, key: string, expiresIn = 60 * 60): Pro
   return presign(env, "PUT", key, expiresIn);
 }
 
+/** Short-lived inline GET (dashboard thumbnails). */
+export function presignPreview(env: Bindings, key: string, expiresIn = 60 * 60): Promise<string> {
+  return presign(env, "GET", key, expiresIn, { "response-cache-control": `private, max-age=${expiresIn}` });
+}
+
 export function presignDownload(env: Bindings, key: string, fileName: string, expiresIn = 300): Promise<string> {
   const safeName = fileName.replace(/["\\\r\n\0]/g, "_");
   return presign(env, "GET", key, expiresIn, {

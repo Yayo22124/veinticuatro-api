@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "../env";
+import { deleteEventAssets } from "../lib/asset-deletion";
 import { assetIdFromKey } from "../lib/crypto";
 import { type AssetRow, getEventById, serializeAsset } from "../lib/events";
 import { badRequest, notFound, readJson } from "../lib/http";
@@ -201,15 +202,7 @@ export const uploadRoutes = new Hono<AppEnv>()
       (await c.env.DB.prepare("SELECT * FROM assets WHERE id = ?").bind(c.req.param("id")).first<AssetRow>()) ??
       notFound();
 
-    const keys = [asset.original_key, asset.preview_key].filter((k): k is string => k !== null);
-    await c.env.BUCKET.delete(keys);
-
-    const bytes = asset.original_bytes + asset.preview_bytes;
-    await c.env.DB.batch([
-      c.env.DB.prepare("DELETE FROM assets WHERE id = ?").bind(asset.id),
-      c.env.DB.prepare(
-        "UPDATE events SET total_bytes = MAX(0, total_bytes - ?), updated_at = ? WHERE id = ?",
-      ).bind(bytes, new Date().toISOString(), asset.event_id),
-    ]);
-    return c.json({ ok: true, removedBytes: bytes });
+    const event = (await getEventById(c.env.DB, asset.event_id)) ?? notFound();
+    const { removedBytes } = await deleteEventAssets(c, event, [asset]);
+    return c.json({ ok: true, removedBytes });
   });
