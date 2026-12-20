@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "./env";
+import { adminAuthRoutes } from "./routes/admin-auth";
 
 const app = new Hono<AppEnv>();
 
@@ -16,6 +17,7 @@ app.use("/api/*", (c, next) => {
 });
 
 app.get("/api/health", (c) => c.json({ ok: true }));
+app.route("/api/admin", adminAuthRoutes);
 
 app.notFound((c) => c.json({ error: "not_found" }, 404));
 
