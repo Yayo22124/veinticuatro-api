@@ -79,6 +79,12 @@ const CARD = "#ffffff";
 const RULE = "#e7e5e0";
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const WHATSAPP_URL = "https://wa.me/527641151920";
+/**
+ * Public site used for the logo and the footer link. Always the deployed
+ * landing (not APP_URL): email clients download images from the internet,
+ * so a localhost logo would show only its alt text in local tests.
+ */
+const PUBLIC_SITE_URL = "https://veinticuatro-landing.vercel.app";
 
 interface LayoutOptions {
   /** Inbox preview text (hidden in the body). */
@@ -97,9 +103,9 @@ interface LayoutOptions {
  * (desktop and web), Apple Mail and mobile clients. The logo is an opaque PNG
  * served by the landing so it stays legible in dark-mode clients.
  */
-function layout(env: Bindings, o: LayoutOptions): string {
-  const logo = appUrl(env, "/brand/email-logo.png");
-  const site = appUrl(env, "/");
+function layout(o: LayoutOptions): string {
+  const logo = `${PUBLIC_SITE_URL}/brand/email-logo.png`;
+  const site = `${PUBLIC_SITE_URL}/`;
   const button = o.cta
     ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="margin:32px auto 8px">
           <tr><td align="center" bgcolor="${INK}" style="border-radius:999px">
@@ -163,7 +169,7 @@ export function invitationEmail(env: Bindings, params: { to: string; token: stri
     to: [{ email: params.to }],
     subject: "Invitación al dashboard de 24 studio",
     tags: ["invitation"],
-    html: layout(env, {
+    html: layout({
       preheader: "Crea tu contraseña para entrar al dashboard de 24 studio.",
       eyebrow: "Invitación",
       title: "Te invitaron al dashboard",
@@ -182,12 +188,12 @@ export function galleryExpiringEmail(
 ): EmailMessage {
   const link = appUrl(env, `/gallery/${encodeURIComponent(params.slug)}`);
   const greeting = params.clientName ? `Hola, ${escapeHtml(params.clientName)}:` : "Hola:";
-  const when = params.daysLeft === 1 ? "mañana" : `en ${params.daysLeft} días`;
+  const when = params.daysLeft === 1 ? "mañana" : `en ${params.daysLeft}\u00a0días`;
   return {
     to: [{ email: params.to, ...(params.clientName ? { name: params.clientName } : {}) }],
     subject: params.daysLeft === 1 ? `Tu galería "${params.eventTitle}" vence mañana` : `Tu galería "${params.eventTitle}" vence en 7 días`,
     tags: ["gallery-expiring", `stage-${params.daysLeft}d`],
-    html: layout(env, {
+    html: layout({
       preheader: `Tu galería de ${params.eventTitle} estará disponible hasta el ${formatDateEs(params.expiresAt)}.`,
       eyebrow: "Tu galería",
       title: `Tu galería vence ${when}`,
@@ -218,7 +224,7 @@ export function sysadminExpiredEmail(
     to: [{ email: params.to }],
     subject: `[24 studio] ${plural} y requiere${params.events.length === 1 ? "" : "n"} borrado manual`,
     tags: ["sysadmin-expired"],
-    html: layout(env, {
+    html: layout({
       preheader: "Eventos vencidos esperando borrado manual en el dashboard.",
       eyebrow: "Aviso interno",
       title: plural,
