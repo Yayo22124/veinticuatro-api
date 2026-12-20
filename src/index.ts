@@ -4,7 +4,7 @@ import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "./env";
 import { authRoutes, legacyAdminAuthRoutes } from "./routes/auth";
 import { downloadRoutes } from "./routes/download";
-import { eventRoutes, publicEventRoutes } from "./routes/events";
+import { eventDeletionRoutes, eventRoutes, publicEventRoutes } from "./routes/events";
 import { internalRoutes } from "./routes/internal";
 import { metricRoutes } from "./routes/metrics";
 import { uploadRoutes } from "./routes/uploads";
@@ -36,6 +36,7 @@ app.route("/api", uploadRoutes); // /upload-url, /assets/confirm, /admin/assets/
 
 // Public
 app.route("/api/events", publicEventRoutes);
+app.route("/api/events", eventDeletionRoutes); // DELETE /:id (staff, confirmed)
 app.route("/api", metricRoutes); // /track/view, /admin/events/:id/reconcile (admin)
 app.route("/api", downloadRoutes); // /download/:assetId (signed link)
 

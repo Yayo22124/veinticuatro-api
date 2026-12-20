@@ -17,9 +17,9 @@ import {
   serializeEvent,
   SLUG_RE,
 } from "../lib/events";
+import { deleteEventWithConfirmation } from "../lib/event-deletion";
 import { badRequest, notFound, readJson } from "../lib/http";
 import { EMAIL_RE } from "../lib/users";
-import { deletePrefix } from "../lib/r2";
 import { requireStaff } from "../middleware/auth";
 
 function optionalString(value: unknown, field: string, max = 200): string | undefined {
@@ -183,19 +183,7 @@ export const eventRoutes = new Hono<AppEnv>()
     return c.json({ event: serializeEvent((await getEventById(c.env.DB, event.id))!) });
   })
 
-  .delete("/:id", async (c) => {
-    const event = (await getEventById(c.env.DB, c.req.param("id"))) ?? notFound();
-
-    // Safety: legacy galleries (already delivered to clients) are only
-    // unregistered from D1. Their files in R2 are never touched from here.
-    let removed = { count: 0, bytes: 0 };
-    if (event.layout === "v2" && event.storage_prefix.startsWith(`events/${event.id}/`)) {
-      removed = await deletePrefix(c.env.BUCKET, event.storage_prefix);
-    }
-
-    await c.env.DB.prepare("DELETE FROM events WHERE id = ?").bind(event.id).run();
-    return c.json({ ok: true, storageDeleted: event.layout === "v2", removedObjects: removed.count, removedBytes: removed.bytes });
-  });
+  .delete("/:id", (c) => deleteEventWithConfirmation(c, c.req.param("id")));
 
 /** Public, unauthenticated metadata (no assets, no keys). */
 export const publicEventRoutes = new Hono<AppEnv>().get("/:slug", async (c) => {
@@ -211,3 +199,8 @@ export const publicEventRoutes = new Hono<AppEnv>().get("/:slug", async (c) => {
     expiresAt: event.expires_at,
   });
 });
+
+/** DELETE /api/events/:id — manual deletion with explicit confirmation. */
+export const eventDeletionRoutes = new Hono<AppEnv>().delete("/:id", requireStaff, (c) =>
+  deleteEventWithConfirmation(c, c.req.param("id")),
+);
