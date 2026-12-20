@@ -7,3 +7,7 @@ ADMIN_PASSWORD="choose-a-long-admin-password"
 JWT_SECRET="openssl rand -base64 32"
 INTERNAL_API_SECRET="openssl rand -base64 32  (same value in Vercel)"
 VIEW_HASH_SALT="openssl rand -base64 32"
+# Optional locally: without BREVO_API_KEY emails are printed to the console.
+BREVO_API_KEY=""
+EMAIL_FROM="verified-sender@example.com"
+SYSADMIN_EMAIL="sysadmin@example.com"

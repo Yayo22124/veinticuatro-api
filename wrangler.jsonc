@@ -11,7 +11,9 @@
   "vars": {
     "ALLOWED_ORIGINS": "https://veinticuatro-landing.vercel.app,http://localhost:3000",
     "R2_BUCKET_NAME": "veinticuatro-storage",
-    "DEFAULT_QUOTA_BYTES": "26843545600"
+    "DEFAULT_QUOTA_BYTES": "26843545600",
+    "APP_URL": "https://veinticuatro-landing.vercel.app",
+    "EMAIL_FROM_NAME": "veinticuatro studio"
   },
 
   "d1_databases": [
