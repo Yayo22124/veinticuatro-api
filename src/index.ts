@@ -3,6 +3,7 @@ import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "./env";
 import { adminAuthRoutes } from "./routes/admin-auth";
+import { eventRoutes, publicEventRoutes } from "./routes/events";
 
 const app = new Hono<AppEnv>();
 
@@ -18,6 +19,8 @@ app.use("/api/*", (c, next) => {
 
 app.get("/api/health", (c) => c.json({ ok: true }));
 app.route("/api/admin", adminAuthRoutes);
+app.route("/api/admin/events", eventRoutes);
+app.route("/api/events", publicEventRoutes);
 
 app.notFound((c) => c.json({ error: "not_found" }, 404));
 
