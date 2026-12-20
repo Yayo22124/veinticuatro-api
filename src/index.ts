@@ -3,7 +3,10 @@ import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "./env";
 import { adminAuthRoutes } from "./routes/admin-auth";
+import { downloadRoutes } from "./routes/download";
 import { eventRoutes, publicEventRoutes } from "./routes/events";
+import { internalRoutes } from "./routes/internal";
+import { metricRoutes } from "./routes/metrics";
 import { uploadRoutes } from "./routes/uploads";
 
 const app = new Hono<AppEnv>();
@@ -19,10 +22,19 @@ app.use("/api/*", (c, next) => {
 });
 
 app.get("/api/health", (c) => c.json({ ok: true }));
+
+// Admin (Bearer JWT)
 app.route("/api/admin", adminAuthRoutes);
 app.route("/api/admin/events", eventRoutes);
+app.route("/api", uploadRoutes); // /upload-url, /assets/confirm, /admin/assets/:id
+
+// Public
 app.route("/api/events", publicEventRoutes);
-app.route("/api", uploadRoutes);
+app.route("/api", metricRoutes); // /track/view, /admin/events/:id/reconcile (admin)
+app.route("/api", downloadRoutes); // /download/:assetId (signed link)
+
+// Server-to-server (Vercel)
+app.route("/api/internal", internalRoutes);
 
 app.notFound((c) => c.json({ error: "not_found" }, 404));
 
