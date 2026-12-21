@@ -53,7 +53,9 @@ export const metricRoutes = new Hono<AppEnv>()
   });
 
 async function reconcile(db: D1Database, bucket: R2Bucket, event: EventRow, apply: boolean) {
-  const objects = await listAll(bucket, event.storage_prefix);
+  // events/<id>/docs/ holds contracts and receipts: never gallery files, never quota.
+  const docsPrefix = `${event.storage_prefix}docs/`;
+  const objects = (await listAll(bucket, event.storage_prefix)).filter((o) => !o.key.startsWith(docsPrefix));
   const r2TotalBytes = objects.reduce((sum, o) => sum + o.size, 0);
 
   const previews = new Map<string, R2Object>();
