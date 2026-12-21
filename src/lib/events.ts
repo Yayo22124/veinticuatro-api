@@ -32,6 +32,10 @@ export interface EventRow {
   delete_alert_sent_at: string | null;
   cover_landscape_asset_id: string | null;
   cover_portrait_asset_id: string | null;
+  /** 0004: optional, also filled from a signed contract. */
+  client_phone: string | null;
+  event_type: string | null;
+  event_venue: string | null;
 }
 
 export interface AssetRow {
@@ -103,6 +107,9 @@ export function serializeEvent(event: EventRow, extra: Record<string, unknown> =
     daysLeft: daysLeft(event),
     clientName: event.client_name,
     clientEmail: event.client_email,
+    clientPhone: event.client_phone ?? null,
+    eventType: event.event_type ?? null,
+    eventVenue: event.event_venue ?? null,
     lastNotifiedStage: event.last_notified_stage,
     deleteAlertSentAt: event.delete_alert_sent_at,
     coverLandscapeAssetId: event.cover_landscape_asset_id,

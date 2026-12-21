@@ -63,6 +63,13 @@ function parseClientName(value: unknown): string | null | undefined {
   return optionalString(value, "client_name", 120);
 }
 
+/** Optional free text: undefined = untouched, "" / null = cleared. */
+function parseOptionalText(value: unknown, field: string, max: number): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || (typeof value === "string" && value.trim() === "")) return null;
+  return optionalString(value, field, max);
+}
+
 function parsePin(value: unknown): string | null | undefined {
   if (value === undefined) return undefined;
   if (value === null || value === "") return null;
@@ -115,6 +122,9 @@ export const eventRoutes = new Hono<AppEnv>()
     const extensionMonths = parseExtension(body.extensionMonths) ?? 0;
     const clientName = parseClientName(body.clientName) ?? null;
     const clientEmail = parseClientEmail(body.clientEmail) ?? null;
+    const clientPhone = parseOptionalText(body.clientPhone, "client_phone", 40) ?? null;
+    const eventType = parseOptionalText(body.eventType, "event_type", 80) ?? null;
+    const eventVenue = parseOptionalText(body.eventVenue, "event_venue", 300) ?? null;
 
     const existing = await c.env.DB.prepare("SELECT id FROM events WHERE slug = ?").bind(slug).first();
     if (existing) throw new HTTPException(409, { message: "slug_taken" });
@@ -126,8 +136,9 @@ export const eventRoutes = new Hono<AppEnv>()
 
     await c.env.DB.prepare(
       `INSERT INTO events (id, slug, title, event_date, status, pin_hash, storage_prefix, layout,
-         expires_at, extension_months, quota_bytes, created_at, updated_at, client_name, client_email)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         expires_at, extension_months, quota_bytes, created_at, updated_at, client_name, client_email,
+         client_phone, event_type, event_venue)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
       .bind(
         id,
@@ -145,6 +156,9 @@ export const eventRoutes = new Hono<AppEnv>()
         createdAt,
         clientName,
         clientEmail,
+        clientPhone,
+        eventType,
+        eventVenue,
       )
       .run();
 
@@ -180,6 +194,9 @@ export const eventRoutes = new Hono<AppEnv>()
     const pin = parsePin(body.pin);
     const clientName = parseClientName(body.clientName);
     const clientEmail = parseClientEmail(body.clientEmail);
+    const clientPhone = parseOptionalText(body.clientPhone, "client_phone", 40);
+    const eventType = parseOptionalText(body.eventType, "event_type", 80);
+    const eventVenue = parseOptionalText(body.eventVenue, "event_venue", 300);
     const coverLandscape = await parseCover(c.env.DB, event, body.coverLandscapeAssetId, "landscape");
     const coverPortrait = await parseCover(c.env.DB, event, body.coverPortraitAssetId, "portrait");
     const finalLandscape = coverLandscape === undefined ? event.cover_landscape_asset_id : coverLandscape;
@@ -212,6 +229,9 @@ export const eventRoutes = new Hono<AppEnv>()
     if (pin !== undefined) set("pin_hash", pin ? await hashPin(pin) : null);
     if (clientName !== undefined) set("client_name", clientName);
     if (clientEmail !== undefined) set("client_email", clientEmail);
+    if (clientPhone !== undefined) set("client_phone", clientPhone);
+    if (eventType !== undefined) set("event_type", eventType);
+    if (eventVenue !== undefined) set("event_venue", eventVenue);
     if (extensionMonths !== undefined) {
       const expiresAt = computeExpiresAt(event.created_at, extensionMonths);
       set("extension_months", extensionMonths);
