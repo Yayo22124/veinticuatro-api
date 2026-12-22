@@ -135,6 +135,8 @@ Para registrar una galería existente: crear el evento con `legacy: true` y lueg
 | POST | `/api/assets/confirm` | admin: registra en D1 con tamaños reales de R2 |
 | DELETE | `/api/admin/assets/:id` | staff: borra de R2 y resta bytes (legacy: solo sysadmin) |
 | POST | `/api/admin/events/:id/assets/delete` | staff: borrado múltiple `{ assetIds }` (legacy: solo sysadmin) |
+| POST | `/api/admin/events/:id/metadata/targets` | staff (solo v2): página de 25 fotos JPG/PNG con GET y PUT firmados al mismo original, para limpiar metadatos en el navegador |
+| POST | `/api/admin/events/:id/metadata/confirm` | staff (solo v2): relee en R2 el tamaño de los originales reescritos (`ids`) y corrige el consumo |
 | GET | `/api/admin/events/:id/documents` | staff: documentos + resumen del contrato |
 | POST | `/api/admin/events/:id/documents/upload-url` | staff: presigned PUT (`fileName`, `size`; PDF o imagen, máx. 25 MB) |
 | POST | `/api/admin/events/:id/documents` | staff: registra el archivo subido (`kind`, `paymentType`, `amountCents`, `paidAt`, `note`) |
