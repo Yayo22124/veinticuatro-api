@@ -10,6 +10,7 @@ import { documentRoutes } from "./routes/documents";
 import { downloadRoutes } from "./routes/download";
 import { eventDeletionRoutes, eventRoutes, publicEventRoutes } from "./routes/events";
 import { internalRoutes } from "./routes/internal";
+import { metadataRoutes } from "./routes/metadata";
 import { metricRoutes } from "./routes/metrics";
 import { uploadRoutes } from "./routes/uploads";
 import { invitationAuthRoutes, userRoutes } from "./routes/users";
@@ -39,6 +40,7 @@ app.route("/api/admin/events", eventRoutes);
 app.route("/api", uploadRoutes); // /upload-url, /assets/confirm, /admin/assets/:id
 app.route("/api/admin", documentRoutes); // /events/:id/documents, /documents/:docId
 app.route("/api/admin", contractRoutes); // /events/:id/contract[/sign|/link|/pdf|/preview]
+app.route("/api/admin", metadataRoutes); // /events/:id/metadata/targets|confirm
 
 // Public
 app.route("/api/events", publicEventRoutes);
