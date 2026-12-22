@@ -33,5 +33,7 @@
       "binding": "BUCKET",
       "bucket_name": "veinticuatro-storage"
     }
-  ]
+  ],
+  // Browser Run: renders contract PDFs (free plan: 10 browser-minutes/day)
+  "browser": { "binding": "BROWSER" }
 }

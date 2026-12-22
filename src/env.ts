@@ -26,6 +26,11 @@ export interface Bindings {
   EMAIL_FROM: string;
   /** Sysadmin account email: bootstrap login + expired-event alerts. */
   SYSADMIN_EMAIL: string;
+  /** Studio contact email printed in contracts (secret: the repo is public). */
+  STUDIO_CONTACT_EMAIL?: string;
+
+  /** Cloudflare Browser Run binding (contract PDFs). */
+  BROWSER?: Fetcher;
 }
 
 export type Role = "sysadmin" | "admin";
