@@ -107,8 +107,10 @@ export const contractRoutes = new Hono<AppEnv>()
     const body = await readJson(c);
     const current = await getCurrentContract(c.env.DB, event.id);
     const terms = body.terms !== undefined ? parseTerms(body.terms) : current ? termsOf(current) : defaultTerms();
-    const placeholder: ContractRow = current ?? {
-      id: "—", event_id: event.id, version: 1, status: "draft", terms_json: JSON.stringify(terms), client_json: null,
+    // Editing a signed contract previews the next version, still without client data.
+    const editable = current && current.status !== "signed" ? current : null;
+    const placeholder: ContractRow = editable ?? {
+      id: "—", event_id: event.id, version: (current?.version ?? 0) + 1, status: "draft", terms_json: JSON.stringify(terms), client_json: null,
       token_nonce: null, token_hash: null, provider_signature_key: null, provider_signed_at: null, provider_signed_by: null,
       client_signature_key: null, client_signed_at: null, client_ip: null, client_user_agent: null, pdf_key: null,
       pdf_sha256: null, superseded_at: null, created_at: now(), updated_at: now(),
