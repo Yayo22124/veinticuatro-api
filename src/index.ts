@@ -5,6 +5,7 @@ import { runExpiryCheck } from "./cron/expiry";
 import type { AppEnv, Bindings } from "./env";
 import { requireRole, requireStaff } from "./middleware/auth";
 import { authRoutes, legacyAdminAuthRoutes } from "./routes/auth";
+import { contractRoutes, publicContractRoutes } from "./routes/contracts";
 import { documentRoutes } from "./routes/documents";
 import { downloadRoutes } from "./routes/download";
 import { eventDeletionRoutes, eventRoutes, publicEventRoutes } from "./routes/events";
@@ -37,6 +38,7 @@ app.route("/api/admin", legacyAdminAuthRoutes); // transitional POST /api/admin/
 app.route("/api/admin/events", eventRoutes);
 app.route("/api", uploadRoutes); // /upload-url, /assets/confirm, /admin/assets/:id
 app.route("/api/admin", documentRoutes); // /events/:id/documents, /documents/:docId
+app.route("/api/admin", contractRoutes); // /events/:id/contract[/sign|/link|/pdf|/preview]
 
 // Public
 app.route("/api/events", publicEventRoutes);
@@ -50,6 +52,7 @@ app.post("/api/admin/cron/expiry-check", requireStaff, requireRole("sysadmin"), 
 );
 
 // Server-to-server (Vercel)
+app.route("/api/internal/contracts", publicContractRoutes); // /contract/<token> page
 app.route("/api/internal", internalRoutes);
 
 app.notFound((c) => c.json({ error: "not_found" }, 404));
