@@ -9,24 +9,45 @@ import { EMAIL_RE } from "../lib/users";
  * Amounts are integer cents; formatting to "4,500.00" happens in the template.
  */
 
-export const PACKAGE_IDS = ["full", "from_ceremony"] as const;
-export type PackageId = (typeof PACKAGE_IDS)[number];
+/** Where the coverage starts: make-up, the ceremony, or a custom arrival time. */
+export const COVERAGE_TYPES = ["full", "from_ceremony", "custom"] as const;
+export type CoverageType = (typeof COVERAGE_TYPES)[number];
+/** Legacy plan ids (terms saved before the single coverage field). */
+type LegacyPackageId = "full" | "from_ceremony";
 export const PRINT_SIZES = ["small", "medium", "large"] as const;
 export type PrintSize = (typeof PRINT_SIZES)[number];
 export const PRINT_FINISHES = ["canvas", "ingles", "mariaLuisa"] as const;
 export type PrintFinish = (typeof PRINT_FINISHES)[number];
 
-export const PACKAGE_NAMES: Record<PackageId, string> = {
-  full: "Cobertura completa (desde maquillaje)",
-  from_ceremony: "Desde la misa (sin maquillaje)",
+export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export const DEFAULT_COVERAGE_PRICES: Record<Exclude<CoverageType, "custom">, number> = {
+  full: 450_000,
+  from_ceremony: 400_000,
 };
 
-/** Fixed clause 2.1 text per plan (trusted HTML, never user input). */
-export const PACKAGE_COVERAGE_HTML: Record<PackageId, string> = {
-  full: "La cobertura es <strong>completa</strong>: inicia poco antes de que finalice el maquillaje y arreglo del Cliente o de los festejados.",
-  from_ceremony:
-    "La cobertura inicia <strong>desde la ceremonia (misa)</strong> y no incluye el maquillaje ni el arreglo previo del Cliente o de los festejados.",
-};
+export function coverageName(coverage: ContractCoverage): string {
+  switch (coverage.type) {
+    case "full":
+      return "Cobertura completa (desde maquillaje)";
+    case "from_ceremony":
+      return "Desde la misa (sin maquillaje)";
+    case "custom":
+      return `Cobertura personalizada (llegada a las ${coverage.arrivalTime} h)`;
+  }
+}
+
+/** Fixed clause 2.1 text (trusted HTML; the only variable part is a validated HH:MM). */
+export function coverageHtml(coverage: ContractCoverage): string {
+  switch (coverage.type) {
+    case "full":
+      return "La cobertura es <strong>completa</strong>: inicia poco antes de que finalice el maquillaje y arreglo del Cliente o de los festejados.";
+    case "from_ceremony":
+      return "La cobertura inicia <strong>desde la ceremonia (misa)</strong> y no incluye el maquillaje ni el arreglo previo del Cliente o de los festejados.";
+    case "custom":
+      return `La cobertura inicia a las <strong>${coverage.arrivalTime} h</strong>, hora de llegada del Prestador al lugar acordado; lo ocurrido antes de esa hora no forma parte del servicio.`;
+  }
+}
 
 export const PRINT_SIZE_LABELS: Record<PrintSize, string> = {
   small: "Chico 30 × 45 cm",
@@ -39,17 +60,18 @@ export const PRINT_FINISH_LABELS: Record<PrintFinish, string> = {
   mariaLuisa: "Marco María Luisa",
 };
 
-export interface ContractPackage {
-  id: PackageId;
+export interface ContractCoverage {
+  type: CoverageType;
+  /** HH:MM, only for "custom". */
+  arrivalTime: string | null;
   priceCents: number;
-  enabled: boolean;
 }
 
 export interface ContractTerms {
   /** YYYY-MM-DD, printed in "lo firman en …, el …". */
   contractDate: string;
   place: string;
-  packages: ContractPackage[];
+  coverage: ContractCoverage;
   depositPercent: number;
   depositDaysBefore: number;
   itineraryDaysBefore: number;
@@ -94,7 +116,6 @@ export interface ContractClient {
   /** YYYY-MM-DD */
   eventDate: string;
   venue: string;
-  packageId: PackageId;
   extendedVersion: boolean;
   photobookQuantity: number;
   prints: ContractPrintLine[];
@@ -109,10 +130,7 @@ export function defaultTerms(): ContractTerms {
   return {
     contractDate: todayInMexico(),
     place: "Huauchinango",
-    packages: [
-      { id: "full", priceCents: 450_000, enabled: true },
-      { id: "from_ceremony", priceCents: 400_000, enabled: true },
-    ],
+    coverage: { type: "full", arrivalTime: null, priceCents: DEFAULT_COVERAGE_PRICES.full },
     depositPercent: 50,
     depositDaysBefore: 7,
     itineraryDaysBefore: 7,
@@ -185,22 +203,43 @@ function date(v: unknown, field: string, fallback?: string): string {
   return v;
 }
 
-/** Validates studio terms, filling missing fields with the defaults. */
-export function parseTerms(raw: unknown): ContractTerms {
+function parseCoverage(raw: unknown, fallback: ContractCoverage): ContractCoverage {
+  if (raw === undefined) return fallback;
+  const c = obj(raw);
+  if (!COVERAGE_TYPES.includes(c.type as CoverageType)) badRequest("invalid_coverage");
+  const type = c.type as CoverageType;
+  let arrivalTime: string | null = null;
+  if (type === "custom") {
+    if (typeof c.arrivalTime !== "string" || !TIME_RE.test(c.arrivalTime)) badRequest("invalid_arrival_time");
+    arrivalTime = c.arrivalTime;
+  }
+  const defPrice = type === "custom" ? fallback.priceCents : DEFAULT_COVERAGE_PRICES[type];
+  return { type, arrivalTime, priceCents: cents(c.priceCents, "coverage_price", defPrice) };
+}
+
+/**
+ * Terms saved before the single coverage field had a list of enabled plans
+ * and the client picked one: keep the one the client chose, else the first enabled.
+ */
+function legacyCoverage(b: Obj, chosen: unknown): ContractCoverage | undefined {
+  if (!Array.isArray(b.packages)) return undefined;
+  const list = b.packages.map(obj).filter((p) => p.id === "full" || p.id === "from_ceremony");
+  const pick = list.find((p) => p.id === chosen) ?? list.find((p) => p.enabled !== false) ?? list[0];
+  if (!pick) return undefined;
+  const id = pick.id as LegacyPackageId;
+  const price = Number.isSafeInteger(pick.priceCents) ? (pick.priceCents as number) : DEFAULT_COVERAGE_PRICES[id];
+  return { type: id, arrivalTime: null, priceCents: price };
+}
+
+/**
+ * Validates studio terms, filling missing fields with the defaults.
+ * `legacyPackageId` is the plan a client chose on rows saved by older code.
+ */
+export function parseTerms(raw: unknown, legacyPackageId?: unknown): ContractTerms {
   const d = defaultTerms();
   const b = obj(raw);
 
-  const packagesIn = Array.isArray(b.packages) ? b.packages.map(obj) : [];
-  const packages = PACKAGE_IDS.map((id) => {
-    const p = packagesIn.find((x) => x.id === id);
-    const def = d.packages.find((x) => x.id === id)!;
-    return {
-      id,
-      priceCents: p ? cents(p.priceCents, "package_price", def.priceCents) : def.priceCents,
-      enabled: p ? p.enabled !== false : def.enabled,
-    };
-  });
-  if (!packages.some((p) => p.enabled)) badRequest("no_package_enabled");
+  const coverage = parseCoverage(b.coverage, legacyCoverage(b, legacyPackageId) ?? d.coverage);
 
   const photobook = obj(b.photobook);
   const prints = obj(b.prints);
@@ -214,7 +253,7 @@ export function parseTerms(raw: unknown): ContractTerms {
   return {
     contractDate: date(b.contractDate, "contract_date", d.contractDate),
     place: text(b.place, "place", 80, d.place),
-    packages,
+    coverage,
     depositPercent: int(b.depositPercent, "deposit_percent", 0, 100, d.depositPercent),
     depositDaysBefore: int(b.depositDaysBefore, "deposit_days", 0, 365, d.depositDaysBefore),
     itineraryDaysBefore: int(b.itineraryDaysBefore, "itinerary_days", 0, 365, d.itineraryDaysBefore),
@@ -275,10 +314,6 @@ export function parseClient(raw: unknown, terms: ContractTerms): ContractClient 
   const phone = text(b.phone, "client_phone", 40);
   if (!/^[+\d][\d\s().-]{6,}$/.test(phone)) badRequest("invalid_client_phone");
 
-  const enabled = terms.packages.filter((p) => p.enabled).map((p) => p.id);
-  const packageId = (enabled.length === 1 && b.packageId === undefined ? enabled[0] : b.packageId) as PackageId;
-  if (!enabled.includes(packageId)) badRequest("invalid_package");
-
   const printsIn = Array.isArray(b.prints) ? b.prints.map(obj) : [];
   if (printsIn.length > 10) badRequest("invalid_prints");
   const prints = terms.prints.offered
@@ -295,7 +330,6 @@ export function parseClient(raw: unknown, terms: ContractTerms): ContractClient 
     eventType: text(b.eventType, "event_type", 80),
     eventDate: date(b.eventDate, "event_date"),
     venue: text(b.venue, "event_venue", 300),
-    packageId,
     extendedVersion: b.extendedVersion === true,
     photobookQuantity: terms.photobook.offered ? int(b.photobookQuantity, "photobook_quantity", 0, 10, 0) : 0,
     prints,
@@ -313,11 +347,10 @@ export interface ProductLine {
 }
 
 export interface ContractAmounts {
-  packageId: PackageId | null;
-  packageName: string | null;
-  serviceCents: number | null;
-  depositCents: number | null;
-  balanceCents: number | null;
+  coverageName: string;
+  serviceCents: number;
+  depositCents: number;
+  balanceCents: number;
   depositPercent: number;
   balancePercent: number;
   products: ProductLine[];
@@ -327,10 +360,8 @@ export interface ContractAmounts {
 
 /** Service price split (deposit/balance) excludes products and travel, which are charged separately. */
 export function computeAmounts(terms: ContractTerms, client: ContractClient | null): ContractAmounts {
-  const enabled = terms.packages.filter((p) => p.enabled);
-  const pkg = client ? terms.packages.find((p) => p.id === client.packageId) : enabled.length === 1 ? enabled[0] : undefined;
-  const serviceCents = pkg?.priceCents ?? null;
-  const depositCents = serviceCents === null ? null : Math.round((serviceCents * terms.depositPercent) / 100);
+  const serviceCents = terms.coverage.priceCents;
+  const depositCents = Math.round((serviceCents * terms.depositPercent) / 100);
 
   const products: ProductLine[] = [];
   if (client?.photobookQuantity) {
@@ -352,11 +383,10 @@ export function computeAmounts(terms: ContractTerms, client: ContractClient | nu
   }
 
   return {
-    packageId: pkg?.id ?? null,
-    packageName: pkg ? PACKAGE_NAMES[pkg.id] : null,
+    coverageName: coverageName(terms.coverage),
     serviceCents,
     depositCents,
-    balanceCents: serviceCents === null || depositCents === null ? null : serviceCents - depositCents,
+    balanceCents: serviceCents - depositCents,
     depositPercent: terms.depositPercent,
     balancePercent: 100 - terms.depositPercent,
     products,

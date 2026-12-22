@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { computeAmounts, defaultTerms, PACKAGE_NAMES, PRINT_FINISH_LABELS, PRINT_SIZE_LABELS, parseClient, parseTerms } from "../contract/terms";
+import { computeAmounts, coverageName, defaultTerms, PRINT_FINISH_LABELS, PRINT_SIZE_LABELS, parseClient, parseTerms } from "../contract/terms";
 import type { AppEnv, Bindings } from "../env";
 import {
   type ContractRow,
@@ -184,7 +184,7 @@ async function publicPayload(env: Bindings, row: ContractRow) {
     eventTitle: event.title,
     clientSignedAt: row.client_signed_at,
     terms: {
-      packages: terms.packages.filter((p) => p.enabled).map((p) => ({ id: p.id, name: PACKAGE_NAMES[p.id], priceCents: p.priceCents })),
+      coverage: { ...terms.coverage, name: coverageName(terms.coverage) },
       depositPercent: terms.depositPercent,
       photobook: terms.photobook,
       prints: terms.prints,

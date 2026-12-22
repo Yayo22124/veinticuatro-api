@@ -1,7 +1,7 @@
 import { HTTPException } from "hono/http-exception";
 import { renderPdf, sha256Bytes } from "../contract/pdf";
 import { type ContractView, renderContractHtml } from "../contract/template";
-import { type ContractClient, type ContractTerms, computeAmounts, PACKAGE_NAMES, parseTerms } from "../contract/terms";
+import { type ContractClient, type ContractTerms, computeAmounts, parseTerms } from "../contract/terms";
 import type { Bindings } from "../env";
 import { base64UrlEncode, hmacSha256, sha256Hex } from "./crypto";
 import { docsPrefix } from "./documents";
@@ -38,7 +38,8 @@ export const MAX_SIGNATURE_BYTES = 300 * 1024;
 
 export function termsOf(row: ContractRow): ContractTerms {
   // Re-parse so rows written by older code still get every field (defaults fill gaps).
-  return parseTerms(JSON.parse(row.terms_json));
+  const legacyChoice = row.client_json ? (JSON.parse(row.client_json) as { packageId?: unknown }).packageId : undefined;
+  return parseTerms(JSON.parse(row.terms_json), legacyChoice);
 }
 
 export function clientOf(row: ContractRow): ContractClient | null {
@@ -189,7 +190,6 @@ export function serializeContract(row: ContractRow, link: string | null) {
     terms,
     client,
     amounts: computeAmounts(terms, client),
-    packageNames: PACKAGE_NAMES,
     providerSignedAt: row.provider_signed_at,
     clientSignedAt: row.client_signed_at,
     clientIp: row.client_ip,

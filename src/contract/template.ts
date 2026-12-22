@@ -1,6 +1,6 @@
 import { escapeHtml as e, longDate, longDateTime, money, moneyInWords, shortMoney } from "./format";
 import { CONTRACT_LOGO_DATA_URL } from "./logo";
-import { type ContractAmounts, type ContractClient, type ContractTerms, PACKAGE_COVERAGE_HTML } from "./terms";
+import { type ContractAmounts, type ContractClient, type ContractTerms, coverageHtml } from "./terms";
 
 /**
  * Contract document, ported from the studio's Handlebars template
@@ -87,7 +87,6 @@ const check = (on: boolean) => `<span class="check${on ? " on" : ""}"></span>`;
 const field = (value: string | null | undefined) => `<span class="field">${e(value ?? "")}</span>`;
 const inlineField = (value: string | null | undefined, style = "") =>
   `<span class="field inline"${style ? ` style="${style}"` : ""}>${e(value ?? "")}</span>`;
-const moneyOrBlank = (cents: number | null) => (cents === null ? "" : money(cents));
 
 function productsBlock(view: ContractView): string {
   const { client, amounts } = view;
@@ -119,7 +118,7 @@ function productsBlock(view: ContractView): string {
 export function renderContractHtml(view: ContractView): string {
   const { terms: t, client: c, amounts: a } = view;
   const p = t.provider;
-  const coverage = a.packageId ? PACKAGE_COVERAGE_HTML[a.packageId] : "La cobertura corresponde al plan elegido en los Datos Generales.";
+  const coverage = coverageHtml(t.coverage);
 
   const evidence =
     view.providerSignedAt || view.clientSignedAt
@@ -175,14 +174,14 @@ export function renderContractHtml(view: ContractView): string {
     <td><span class="lab">Fecha del evento</span>${field(c ? longDate(c.eventDate) : "")}</td>
   </tr>
   <tr><td colspan="2"><span class="lab">Sede / dirección del evento</span>${field(c?.venue)}</td></tr>
-  <tr><td colspan="2"><span class="lab">Plan contratado</span>${field(a.packageName)}</td></tr>
+  <tr><td colspan="2"><span class="lab">Plan contratado</span><span class="fixed">${e(a.coverageName)}</span></td></tr>
 </table>
 
 <table class="money">
   <tr>
-    <td><span class="lab">Precio del servicio</span>$ ${inlineField(moneyOrBlank(a.serviceCents))} <span class="mxn">MXN</span></td>
-    <td><span class="lab">Anticipo ${a.depositPercent} %</span>$ ${inlineField(moneyOrBlank(a.depositCents))} <span class="mxn">MXN</span></td>
-    <td><span class="lab">Saldo ${a.balancePercent} %</span>$ ${inlineField(moneyOrBlank(a.balanceCents))} <span class="mxn">MXN</span></td>
+    <td><span class="lab">Precio del servicio</span>$ ${inlineField(money(a.serviceCents))} <span class="mxn">MXN</span></td>
+    <td><span class="lab">Anticipo ${a.depositPercent} %</span>$ ${inlineField(money(a.depositCents))} <span class="mxn">MXN</span></td>
+    <td><span class="lab">Saldo ${a.balancePercent} %</span>$ ${inlineField(money(a.balanceCents))} <span class="mxn">MXN</span></td>
   </tr>
 </table>
 
@@ -254,7 +253,7 @@ export function renderContractHtml(view: ContractView): string {
 
 <div class="cl"><h3><span class="n">06</span>Precio y forma de pago</h3>
 <ol>
-<li data-n="6.1">El precio total del servicio es de <strong>$${moneyOrBlank(a.serviceCents)} MXN (${a.serviceCents === null ? "" : e(moneyInWords(a.serviceCents))})</strong> y se cubrirá en dos exhibiciones: un anticipo de <strong>$${moneyOrBlank(a.depositCents)} MXN</strong> (${a.depositPercent} %) y un saldo de <strong>$${moneyOrBlank(a.balanceCents)} MXN</strong> (${a.balancePercent} %). Los productos físicos (cláusula 9) y los viáticos fuera de zona, en su caso, se cobran por separado y no forman parte del anticipo ni del saldo.</li>
+<li data-n="6.1">El precio total del servicio es de <strong>$${money(a.serviceCents)} MXN (${e(moneyInWords(a.serviceCents))})</strong> y se cubrirá en dos exhibiciones: un anticipo de <strong>$${money(a.depositCents)} MXN</strong> (${a.depositPercent} %) y un saldo de <strong>$${money(a.balanceCents)} MXN</strong> (${a.balancePercent} %). Los productos físicos (cláusula 9) y los viáticos fuera de zona, en su caso, se cobran por separado y no forman parte del anticipo ni del saldo.</li>
 <li data-n="6.2"><strong>Anticipo:</strong> no reembolsable, sirve para apartar la fecha. Deberá cubrirse a más tardar <strong>${t.depositDaysBefore} días naturales antes de la fecha del evento</strong> o antes de la entrega de los resultados de la sesión pre evento, si se realiza, lo que ocurra primero. La fecha se considera apartada únicamente a partir de la recepción del anticipo.</li>
 <li data-n="6.3"><strong>Saldo:</strong> se cubrirá al finalizar la cobertura del evento o, a más tardar, antes de la liberación de los entregables finales sin restricciones. Mientras exista saldo pendiente, el Prestador podrá compartir avances con marca de agua o en baja resolución.</li>
 <li data-n="6.4">Los pagos podrán realizarse en efectivo o por transferencia bancaria, y se acreditarán con el comprobante correspondiente.</li>
