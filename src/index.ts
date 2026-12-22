@@ -5,6 +5,7 @@ import { runExpiryCheck } from "./cron/expiry";
 import type { AppEnv, Bindings } from "./env";
 import { requireRole, requireStaff } from "./middleware/auth";
 import { authRoutes, legacyAdminAuthRoutes } from "./routes/auth";
+import { documentRoutes } from "./routes/documents";
 import { downloadRoutes } from "./routes/download";
 import { eventDeletionRoutes, eventRoutes, publicEventRoutes } from "./routes/events";
 import { internalRoutes } from "./routes/internal";
@@ -35,6 +36,7 @@ app.route("/api/admin", legacyAdminAuthRoutes); // transitional POST /api/admin/
 // Admin + sysadmin (Bearer JWT)
 app.route("/api/admin/events", eventRoutes);
 app.route("/api", uploadRoutes); // /upload-url, /assets/confirm, /admin/assets/:id
+app.route("/api/admin", documentRoutes); // /events/:id/documents, /documents/:docId
 
 // Public
 app.route("/api/events", publicEventRoutes);
