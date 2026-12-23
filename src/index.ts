@@ -10,6 +10,7 @@ import { documentRoutes } from "./routes/documents";
 import { downloadRoutes } from "./routes/download";
 import { eventDeletionRoutes, eventRoutes, publicEventRoutes } from "./routes/events";
 import { internalRoutes } from "./routes/internal";
+import { landingRoutes, publicLandingRoutes } from "./routes/landing";
 import { metadataRoutes } from "./routes/metadata";
 import { metricRoutes } from "./routes/metrics";
 import { uploadRoutes } from "./routes/uploads";
@@ -41,12 +42,14 @@ app.route("/api", uploadRoutes); // /upload-url, /assets/confirm, /admin/assets/
 app.route("/api/admin", documentRoutes); // /events/:id/documents, /documents/:docId
 app.route("/api/admin", contractRoutes); // /events/:id/contract[/sign|/link|/pdf|/preview]
 app.route("/api/admin", metadataRoutes); // /events/:id/metadata/targets|confirm
+app.route("/api/admin", landingRoutes); // /landing/upload-url, /landing/photos[/:slot]
 
 // Public
 app.route("/api/events", publicEventRoutes);
 app.route("/api/events", eventDeletionRoutes); // DELETE /:id (staff, confirmed)
 app.route("/api", metricRoutes); // /track/view, /admin/events/:id/reconcile (admin)
 app.route("/api", downloadRoutes); // /download/:assetId (signed link)
+app.route("/api/landing", publicLandingRoutes); // /photos, /files/:slot/:name (landing page)
 
 // Manual run of the daily expiry check (sysadmin), handy for testing
 app.post("/api/admin/cron/expiry-check", requireStaff, requireRole("sysadmin"), async (c) =>
