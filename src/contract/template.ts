@@ -144,7 +144,7 @@ export function renderContractHtml(view: ContractView): string {
 
 <header class="brand">
   <img src="${CONTRACT_LOGO_DATA_URL}" alt="${e(p.name)}">
-  <div class="op">Puebla &nbsp;·&nbsp; Huauchinango &nbsp;·&nbsp; Necaxa</div>
+  <div class="op">Puebla &nbsp;·&nbsp; Huauchinango &nbsp;·&nbsp; Necaxa &nbsp;·&nbsp; Xicotepec</div>
 </header>
 <h1>Contrato de Prestación de Servicios<br>Fotográficos y de Video</h1>
 <div class="rule"></div>
@@ -205,7 +205,7 @@ export function renderContractHtml(view: ContractView): string {
 <h2><span class="n">II</span>Declaraciones</h2>
 <div class="cl"><h3><span class="n">A.</span>Declara el Prestador</h3>
 <ol>
-<li data-n="A.1">Que está representado en este acto por ${e(p.representative)}, que se dedica profesionalmente a la fotografía y videografía de eventos y sesiones, y que opera bajo el nombre comercial <strong>${e(p.name)}</strong> en Puebla, Huauchinango, Necaxa y sus alrededores.</li>
+<li data-n="A.1">Que está representado en este acto por ${e(p.representative)}, que se dedica profesionalmente a la fotografía y videografía de eventos y sesiones, y que opera bajo el nombre comercial <strong>${e(p.name)}</strong> en Puebla, Huauchinango, Necaxa, Xicotepec y sus alrededores.</li>
 <li data-n="A.2">Que cuenta con el equipo, la experiencia y el personal necesarios para prestar los servicios objeto de este contrato. La cobertura la realizan <strong>${e(p.videoLead)}</strong>, a cargo del video, y <strong>${e(p.photoLead)}</strong>, a cargo de la fotografía, con dos cámaras y dron.</li>
 </ol></div>
 <div class="cl"><h3><span class="n">B.</span>Declara el Cliente</h3>
@@ -269,7 +269,7 @@ export function renderContractHtml(view: ContractView): string {
 <div class="cl"><h3><span class="n">08</span>Gastos de locación, terceros y viáticos</h3>
 <ol>
 <li data-n="8.1">El precio <strong>no incluye</strong> rentas, cuotas de acceso, permisos ni cualquier costo que cobren terceros por fotografiar o grabar en sus instalaciones (por ejemplo, lugares como “El Mi Ranchito”, haciendas, parques o presas). Dichos costos corren a cargo del Cliente y se pagan directamente al tercero.</li>
-<li data-n="8.2">La zona base de operación comprende Puebla, Huauchinango y Necaxa. Los servicios fuera de esa zona generan viáticos (traslado, combustible, casetas y, cuando aplique, hospedaje y alimentos), a cargo del Cliente y cotizados por escrito antes del evento.</li>
+<li data-n="8.2">La zona base de operación comprende Puebla, Huauchinango, Necaxa, Xicotepec y sus alrededores. Los servicios fuera de esa zona generan viáticos (traslado, combustible, casetas y, cuando aplique, hospedaje y alimentos), a cargo del Cliente y cotizados por escrito antes del evento.</li>
 </ol></div>
 
 <div class="cl"><h3><span class="n">09</span>Productos físicos (fotolibro y cuadros)</h3>

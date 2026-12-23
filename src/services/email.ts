@@ -148,7 +148,7 @@ function layout(o: LayoutOptions): string {
         </td></tr>
         <tr><td align="center" style="padding:24px 16px 0">
           <p style="margin:0 0 6px;font-family:${FONT};font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:${INK}">24 studio</p>
-          <p style="margin:0;font-family:${FONT};font-size:12px;line-height:1.6;color:${MUTED}">Fotografía y video · Huauchinango y Necaxa, Puebla<br>
+          <p style="margin:0;font-family:${FONT};font-size:12px;line-height:1.6;color:${MUTED}">Fotografía y video · Huauchinango, Necaxa y Xicotepec, Puebla<br>
             <a href="${WHATSAPP_URL}" target="_blank" style="color:${MUTED};text-decoration:underline">WhatsApp</a> &nbsp;·&nbsp; <a href="${escapeHtml(site)}" target="_blank" style="color:${MUTED};text-decoration:underline">Sitio web</a></p>
         </td></tr>
       </table>
