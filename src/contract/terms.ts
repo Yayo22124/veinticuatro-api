@@ -155,7 +155,7 @@ export function defaultTerms(): ContractTerms {
     travelFeeCents: null,
     travelNote: null,
     cloud: {
-      monthsIncluded: 3,
+      monthsIncluded: 6,
       gbReference: "20 y 25",
       ext1Period: "6 meses",
       ext1PriceCents: 15_000,

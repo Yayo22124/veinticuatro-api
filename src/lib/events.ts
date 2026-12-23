@@ -3,7 +3,7 @@ import type { Layout } from "./storage";
 export const EVENT_STATUSES = ["draft", "active", "expired", "archived"] as const;
 export type EventStatus = (typeof EVENT_STATUSES)[number];
 export const EXTENSION_MONTHS = [0, 6, 12] as const;
-export const BASE_RETENTION_MONTHS = 3;
+export const BASE_RETENTION_MONTHS = 6;
 
 export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const PIN_RE = /^\d{4}$/;
@@ -55,7 +55,7 @@ export interface AssetRow {
   created_at: string;
 }
 
-/** created_at + 3 months + extension, in UTC. */
+/** created_at + 6 months + extension, in UTC. */
 export function computeExpiresAt(createdAt: string, extensionMonths: number): string {
   const date = new Date(createdAt);
   const day = date.getUTCDate();
