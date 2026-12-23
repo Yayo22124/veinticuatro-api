@@ -50,6 +50,10 @@ y `EMAIL_FROM_NAME`.
 `event_venue`); los eventos y galerías existentes no cambian. Aplícala **antes** de desplegar el Worker,
 porque crear o editar eventos ya escribe esas columnas.
 
+**Fotos de la landing** (`0005_landing_photos.sql`): solo agrega la tabla `landing_photos`. Aplícala
+antes de desplegar el Worker; mientras esté vacía, la landing usa sus fotos locales o los marcadores.
+La subida usa la misma política CORS del bucket que las galerías (ver abajo).
+
 ## Contratos en PDF (Browser Run)
 
 Los PDF del contrato se generan con Cloudflare Browser Run
@@ -107,6 +111,11 @@ En Cloudflare → R2 → `veinticuatro-storage` → Settings → CORS policy:
 | `legacy` | Galerías ya entregadas (p. ej. `xv-aime`) | `{slug}/thumbnails/`, `{slug}/originals/`, `{slug}/videos/`, `{slug}/*.zip` |
 | `v2` | Eventos creados desde `/dashboard` | `events/{id}/originals/`, `events/{id}/webp/` |
 | documentos | Comprobantes, contratos y firmas (cualquier layout) | `events/{id}/docs/files/`, `…/docs/contracts/`, `…/docs/signatures/` |
+| landing | Fotos de la página pública, subidas desde `/dashboard/landing` | `site/landing/{espacio}/{token}.webp` |
+
+La carpeta `site/landing/` es la única que la API sirve sin sesión (`GET /api/landing/files/…`).
+Cada foto nueva recibe otro nombre, así que se cachea un año (`immutable`): el optimizador de
+imágenes de Vercel la pide una vez por tamaño y los visitantes nunca llegan al Worker ni a R2.
 
 La carpeta `docs/` nunca se lista en la galería ni entra en `reconcile`; se borra junto con el evento.
 
@@ -147,6 +156,11 @@ Para registrar una galería existente: crear el evento con `legacy: true` y lueg
 | POST | `/api/admin/events/:id/contract/sign` | staff: firma del estudio → `awaiting_client` + enlace |
 | POST | `/api/admin/events/:id/contract/link` | staff: regenera el enlace del cliente |
 | GET/POST | `/api/admin/events/:id/contract/pdf[?contractId=]` | staff: URL del PDF / forzar regeneración |
+| POST | `/api/admin/landing/upload-url` | staff: presigned PUT de una foto WebP de la landing (`slot`, `size`; máx. 20 MB) |
+| POST | `/api/admin/landing/photos` | staff: registra la foto subida (`slot`, `key`), valida que sea WebP y borra la anterior |
+| DELETE | `/api/admin/landing/photos/:slot` | staff: quita la foto del espacio |
+| GET | `/api/landing/photos` | público: fotos de la landing en uso (tamaños y archivo) |
+| GET | `/api/landing/files/:slot/:name` | público: el WebP, con caché de un año |
 | GET | `/api/events/:slug` | público: metadatos (sin archivos) |
 | POST | `/api/track/view` | público: visita única por día, sin bots |
 | GET | `/api/download/:assetId?key&exp&sig` | enlace firmado por Vercel → 302 a R2 |
