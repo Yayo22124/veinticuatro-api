@@ -87,6 +87,11 @@ export interface ContractTerms {
   prints: { offered: boolean; prices: Record<PrintSize, Record<PrintFinish, number>> };
   /** Estimated product delivery, counted from the digital delivery. */
   productDelivery: string;
+  /**
+   * Shipping charged once per order of physical products; null = none.
+   * Contracts saved before this field existed keep null (nothing is added).
+   */
+  shippingCents: number | null;
   /** Out-of-zone travel expenses agreed beforehand (charged separately), optional. */
   travelFeeCents: number | null;
   travelNote: string | null;
@@ -152,6 +157,7 @@ export function defaultTerms(): ContractTerms {
       },
     },
     productDelivery: "2 (dos) semanas a 1 (un) mes",
+    shippingCents: 20_000,
     travelFeeCents: null,
     travelNote: null,
     cloud: {
@@ -285,6 +291,7 @@ export function parseTerms(raw: unknown, legacyPackageId?: unknown): ContractTer
       ) as ContractTerms["prints"]["prices"],
     },
     productDelivery: text(b.productDelivery, "product_delivery", 80, d.productDelivery),
+    shippingCents: b.shippingCents === undefined || b.shippingCents === null || b.shippingCents === "" ? null : cents(b.shippingCents, "shipping"),
     travelFeeCents: b.travelFeeCents === undefined || b.travelFeeCents === null || b.travelFeeCents === "" ? null : cents(b.travelFeeCents, "travel_fee"),
     travelNote: optText(b.travelNote, "travel_note", 200),
     cloud: {
@@ -339,6 +346,8 @@ export function parseClient(raw: unknown, terms: ContractTerms): ContractClient 
 
 // --------------------------------------------------------------- amounts
 
+export const SHIPPING_LABEL = "Envío de productos físicos (por pedido)";
+
 export interface ProductLine {
   description: string;
   quantity: number;
@@ -380,6 +389,10 @@ export function computeAmounts(terms: ContractTerms, client: ContractClient | nu
       unitCents: unit,
       totalCents: unit * line.quantity,
     });
+  }
+
+  if (products.length > 0 && terms.shippingCents !== null) {
+    products.push({ description: SHIPPING_LABEL, quantity: 1, unitCents: terms.shippingCents, totalCents: terms.shippingCents });
   }
 
   return {

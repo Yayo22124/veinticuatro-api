@@ -191,6 +191,7 @@ async function publicPayload(env: Bindings, row: ContractRow) {
       printSizeLabels: PRINT_SIZE_LABELS,
       printFinishLabels: PRINT_FINISH_LABELS,
       productDelivery: terms.productDelivery,
+      shippingCents: terms.shippingCents,
       travelFeeCents: terms.travelFeeCents,
       travelNote: terms.travelNote,
     },

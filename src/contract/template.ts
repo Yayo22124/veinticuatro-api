@@ -276,7 +276,12 @@ export function renderContractHtml(view: ContractView): string {
 <ol>
 <li data-n="9.1">Los fotolibros, cuadros e impresiones son <strong>opcionales</strong> y tienen <strong>costo adicional e independiente</strong> del precio del servicio. Los elegidos se indican en los Datos Generales con su precio; también pueden contratarse después del evento.</li>
 <li data-n="9.2">Antes de cualquier pedido, el Prestador comparte una <strong>propuesta de diseño</strong>. Al aprobarla, el Cliente paga el <strong>100 % del producto</strong>; el Prestador <strong>no realiza ningún pedido al proveedor</strong> sin ese pago completo.</li>
-<li data-n="9.3">La entrega estimada es de <strong>${e(t.productDelivery)}</strong> a partir de la entrega de los resultados digitales. Los tiempos del laboratorio de impresión pueden variar; el Prestador informará oportunamente cualquier retraso.</li>
+<li data-n="9.3">La entrega estimada es de <strong>${e(t.productDelivery)}</strong> a partir de la entrega de los resultados digitales. Los tiempos del laboratorio de impresión pueden variar; el Prestador informará oportunamente cualquier retraso.</li>${
+  t.shippingCents !== null
+    ? `
+<li data-n="9.4">Los productos físicos tienen un <strong>costo de envío de $${shortMoney(t.shippingCents)} MXN por pedido</strong>, que se suma al total de productos y se paga junto con ellos.</li>`
+    : ""
+}
 </ol></div>
 
 <div class="cl"><h3><span class="n">10</span>Almacenamiento en la nube</h3>
